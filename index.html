@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>证券市场周刊 · 知识库Agent</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{
+  --red:#e11d2e;--red-deep:#b8121f;--red-soft:#fff1f2;--horizon:#f14a4a;--crest:#ef4444;
+  --ink:#1d1d1f;--ink-2:#55555b;--ink-3:#94949b;
+  --glass:rgba(255,255,255,.7);--paper:rgba(255,255,255,.78);
+  --line:rgba(225,29,46,.10);
+  --shadow:0 18px 50px -18px rgba(184,18,31,.25);--shadow-soft:0 10px 30px -14px rgba(184,18,31,.18);
+  --radius:22px;
+  --serif:"Noto Serif SC","Songti SC","STSong",serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --ok:#15803d;--ok-bg:#f0fdf4;--warn:#b45309;--warn-bg:#fffbeb;--bad:#b8121f;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);color:var(--ink);background:#fff;overflow-x:hidden;line-height:1.7;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(225,29,46,.18)}
+img{display:block;max-width:100%}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+[hidden]{display:none!important}
+
+/* ---------- 全页波浪背景 ---------- */
+#waveCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+.veil{position:fixed;top:0;left:0;right:0;height:82vh;z-index:0;pointer-events:none;background:linear-gradient(to bottom,rgba(255,255,255,.97) 0%,rgba(255,255,255,.88) 38%,rgba(255,255,255,.4) 72%,rgba(255,255,255,0) 100%)}
+body.waves-top #waveCanvas{-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 620px,transparent 900px);mask-image:linear-gradient(to bottom,#000 0,#000 620px,transparent 900px)}
+.page{position:relative;z-index:1}
+.wave-toggle{position:fixed;right:22px;bottom:22px;z-index:70;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(225,29,46,.18);font-size:12px;color:var(--ink-2);box-shadow:var(--shadow-soft);backdrop-filter:blur(10px);transition:.25s}
+.wave-toggle:hover{color:var(--red)}
+.wave-toggle svg{width:14px;height:14px;color:var(--red)}
+
+/* ---------- 导航 ---------- */
+.nav{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.8);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border-bottom:1px solid rgba(225,29,46,.08);transition:box-shadow .3s}
+.nav.scrolled{box-shadow:0 8px 30px -16px rgba(184,18,31,.25)}
+.nav-inner{display:flex;align-items:center;gap:22px;height:70px}
+.brand{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.brand-mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,var(--red),var(--red-deep));display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-weight:900;font-size:20px;box-shadow:0 8px 18px -6px rgba(225,29,46,.55);position:relative;overflow:hidden}
+.brand-mark::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-100%);animation:shine 4s ease-in-out infinite}
+@keyframes shine{0%,65%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.brand-text{display:flex;flex-direction:column;line-height:1.25}
+.brand-cn{font-family:var(--serif);font-weight:900;font-size:18px;letter-spacing:1px}
+.brand-en{font-size:10px;letter-spacing:2.2px;color:var(--ink-3);font-weight:500}
+.nav-links{display:flex;gap:2px;margin-left:6px}
+.nav-links a{padding:8px 13px;border-radius:999px;font-size:13.5px;color:var(--ink-2);font-weight:500;transition:.25s}
+.nav-links a:hover{color:var(--red);background:var(--red-soft)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.role-switch{display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(225,29,46,.07);border:1px solid rgba(225,29,46,.12)}
+.role-switch button{padding:7px 15px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink-2);transition:.3s;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.role-switch button.active{background:linear-gradient(145deg,var(--red),var(--red-deep));color:#fff;box-shadow:0 6px 14px -4px rgba(225,29,46,.5)}
+.role-switch svg{width:13px;height:13px}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;text-align:center;min-height:calc(100vh - 70px);min-height:calc(100svh - 70px);display:flex;flex-direction:column;justify-content:center;padding:8vh 0 16vh}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:7px 18px;border-radius:999px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);font-size:13px;color:var(--red-deep);font-weight:500;box-shadow:var(--shadow-soft)}
+.hero-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 2.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(225,29,46,.45)}70%{box-shadow:0 0 0 9px rgba(225,29,46,0)}100%{box-shadow:0 0 0 0 rgba(225,29,46,0)}}
+.hero h1{font-family:var(--serif);font-weight:900;font-size:clamp(30px,4.4vw,46px);margin:20px 0 12px;letter-spacing:1px;line-height:1.3;text-shadow:0 2px 18px rgba(255,255,255,.9);transform:translateY(-20px)}
+.hero h1 em{font-style:normal;color:var(--red);position:relative}
+.hero h1 em::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:10px;background:rgba(225,29,46,.13);z-index:-1;border-radius:4px}
+.hero .lead{transform:translateY(-20px);color:var(--ink-2);font-size:15.5px;max-width:660px;margin:0 auto;text-shadow:0 1px 10px rgba(255,255,255,.9)}
+
+/* ---------- Agent 输入卡 ---------- */
+.agent-card{margin:36px auto 0;max-width:900px;background:var(--glass);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border:1px solid rgba(255,255,255,.95);border-radius:26px;box-shadow:var(--shadow);padding:24px 26px 18px;transition:box-shadow .35s,transform .35s;position:relative;text-align:left}
+.agent-card.focused{box-shadow:0 22px 60px -18px rgba(225,29,46,.38),0 0 0 3px rgba(225,29,46,.12);transform:translateY(-2px)}
+.input-row{display:flex;align-items:flex-end;gap:12px}
+.agent-input{display:block;width:100%;border:none;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--ink);resize:none;min-height:96px;max-height:200px;line-height:1.75;padding:2px 2px 12px}
+.agent-input::placeholder{color:var(--ink-3)}
+/* 发送按钮：红白流光从右向左流动 */
+.send-btn{flex-shrink:0;height:46px;padding:0 24px;border-radius:999px;gap:8px;font-size:15px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+  background:linear-gradient(110deg,var(--red) 0%,#ff7a7a 20%,var(--red-deep) 42%,#ff5a5a 60%,var(--red) 80%,#ffb3b3 100%);
+  background-size:300% 100%;animation:flowRL 3.2s linear infinite;
+  box-shadow:0 10px 22px -6px rgba(225,29,46,.6);transition:transform .2s,box-shadow .2s}
+.send-btn::after{content:"";position:absolute;inset:-40% -60%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.55) 50%,transparent 58%);animation:sweepRL 2.4s ease-in-out infinite}
+.send-btn:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 14px 28px -6px rgba(225,29,46,.7)}
+.send-btn:active{transform:translateY(1px) scale(.96)}
+.send-btn:disabled{filter:grayscale(.4);opacity:.6;cursor:not-allowed;transform:none}
+.send-btn svg{width:17px;height:17px;position:relative;z-index:1;transition:transform .25s}
+.send-btn:hover svg{transform:translate(2px,-2px)}
+@keyframes flowRL{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@keyframes sweepRL{0%{transform:translateX(60%)}60%,100%{transform:translateX(-60%)}}
+.agent-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid rgba(225,29,46,.08);padding-top:14px;margin-top:4px}
+.agent-meta{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ink-3);flex-wrap:wrap}
+.agent-meta span{display:inline-flex;align-items:center;gap:5px}
+.agent-meta svg{width:13px;height:13px;color:var(--red)}
+/* 示例问题：淡红光带从左向右流动 */
+.suggestions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px auto 0;max-width:860px}
+.suggest-chip{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:1px solid rgba(225,29,46,.16);font-size:13.5px;color:var(--ink-2);font-weight:500;transition:.28s;position:relative;overflow:hidden;
+  background:linear-gradient(100deg,rgba(255,255,255,.78) 0%,rgba(255,241,242,.95) 35%,rgba(255,236,238,1) 50%,rgba(255,241,242,.95) 65%,rgba(255,255,255,.78) 100%);
+  background-size:260% 100%;animation:flowLR 4.5s linear infinite;box-shadow:0 6px 18px -12px rgba(184,18,31,.35)}
+.suggest-chip:nth-child(2){animation-delay:-1.1s}.suggest-chip:nth-child(3){animation-delay:-2.2s}.suggest-chip:nth-child(4){animation-delay:-3.3s}
+.suggest-chip:hover{color:var(--red);border-color:rgba(225,29,46,.45);transform:translateY(-3px);box-shadow:0 12px 24px -10px rgba(225,29,46,.4);animation-play-state:paused}
+.suggest-chip svg{width:13px;height:13px;color:var(--red)}
+@keyframes flowLR{0%{background-position:200% 0}100%{background-position:-100% 0}}
+
+/* ---------- 采编工作台美化 ---------- */
+.workbench{max-width:900px;background:rgba(255,255,255,.95);border:1px solid rgba(225,29,46,.1);border-radius:24px;box-shadow:0 24px 60px -24px rgba(184,18,31,.28);padding:22px 26px 20px}
+.wb-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid rgba(225,29,46,.08);flex-wrap:wrap}
+.wb-title{display:flex;align-items:center;gap:12px}
+.wb-title .wb-ic{width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,var(--red),var(--red-deep));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 16px -6px rgba(225,29,46,.5);flex-shrink:0}
+.wb-title .wb-ic svg{width:19px;height:19px}
+.wb-title b{display:block;font-family:var(--serif);font-size:17px;line-height:1.35;text-align:left}
+.wb-title small{display:block;font-size:12px;color:var(--ink-3);margin-top:2px;text-align:left}
+.wb-tabs{margin:0;background:rgba(29,29,31,.05);border:1px solid rgba(29,29,31,.06)}
+.wb-tabs button{padding:8px 16px;font-size:13px}
+.wb-panel label{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.wb-panel label::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--red);flex-shrink:0}
+.wb-panel textarea{min-height:132px;background:#fbfbfc;border:1px solid #ececef;border-radius:14px;font-size:14.5px;line-height:1.85;padding:16px 18px;color:#2a2a2e}
+.wb-panel textarea:focus{background:#fff;border-color:rgba(225,29,46,.45);box-shadow:0 0 0 3px rgba(225,29,46,.08)}
+.wb-row{margin-top:14px}
+.wb-row .hint{font-size:12px;color:var(--ink-3);display:inline-flex;align-items:center;gap:7px}
+.wb-row .hint::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);opacity:.5;flex-shrink:0}
+.primary-btn{height:44px;padding:0 26px;border-radius:12px;font-size:14px}
+@media(max-width:640px){.workbench{padding:18px}.wb-head{flex-direction:column;align-items:flex-start;gap:12px}}
+
+/* ---------- 对话 ---------- */
+.chat-stream{max-width:820px;margin:40px auto 0;display:flex;flex-direction:column;gap:22px;padding-bottom:10px}
+.msg{display:flex;gap:14px;animation:msgIn .45s cubic-bezier(.22,1,.36,1)}
+@keyframes msgIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.msg.user{flex-direction:row-reverse}
+.avatar{width:42px;height:42px;border-radius:13px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-weight:900;font-size:16px}
+.avatar.ai{background:linear-gradient(145deg,var(--red),var(--red-deep));color:#fff;box-shadow:0 8px 18px -6px rgba(225,29,46,.55)}
+.avatar.hu{background:rgba(225,29,46,.09);color:var(--red);border:1px solid rgba(225,29,46,.18)}
+.bubble{max-width:calc(100% - 60px)}
+.msg.user .bubble{background:linear-gradient(145deg,var(--red),var(--red-deep));color:#fff;padding:13px 20px;border-radius:20px 20px 6px 20px;font-size:15px;box-shadow:0 10px 24px -8px rgba(225,29,46,.5)}
+.msg.ai .bubble{background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.95);padding:20px 22px;border-radius:6px 20px 20px 20px;box-shadow:var(--shadow-soft);flex:1;min-width:0}
+.bubble p{font-size:14.5px;color:var(--ink)}
+.bubble p+p{margin-top:10px}
+.bubble .caret{display:inline-block;width:8px;height:17px;background:var(--red);border-radius:2px;vertical-align:-2px;animation:blink .8s steps(1) infinite;margin-left:2px}
+@keyframes blink{50%{opacity:0}}
+.verify-line{display:flex;align-items:center;gap:7px;margin-top:14px;font-size:12px;color:var(--red-deep);font-weight:600}
+.verify-line svg{width:15px;height:15px}
+.typing-dots{display:inline-flex;gap:5px;align-items:center;padding:4px 0}
+.typing-dots i{width:8px;height:8px;border-radius:50%;background:var(--red);opacity:.5;animation:typing 1.2s infinite}
+.typing-dots i:nth-child(2){animation-delay:.2s}.typing-dots i:nth-child(3){animation-delay:.4s}
+@keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+.compare-toggle{margin-top:12px;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;border:1px dashed rgba(225,29,46,.4);font-size:12.5px;color:var(--red);font-weight:600;transition:.25s}
+.compare-toggle:hover{background:var(--red-soft)}
+.compare-toggle svg{width:13px;height:13px;transition:transform .3s}
+.compare-toggle.open svg{transform:rotate(180deg)}
+.compare{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;animation:msgIn .4s ease}
+.compare-col{border-radius:16px;padding:15px 16px;font-size:13px;line-height:1.65}
+.compare-col .c-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;margin-bottom:8px}
+.compare-col .c-head svg{width:15px;height:15px}
+.compare-col.generic{background:#f7f7f8;border:1px solid #e9e9ec;color:#4b4b50}
+.compare-col.generic .c-head{color:#6b6b70}
+.compare-col.weekly{background:linear-gradient(160deg,#fff,var(--red-soft));border:1px solid rgba(225,29,46,.2)}
+.compare-col.weekly .c-head{color:var(--red-deep)}
+.compare-col .c-foot{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.1);font-size:11.5px;color:var(--ink-3)}
+.compare-col.weekly .c-foot{color:var(--red-deep);border-top-color:rgba(225,29,46,.2)}
+.sources{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.source-card{display:flex;align-items:center;gap:14px;text-align:left;padding:12px 16px;border-radius:15px;width:100%;background:rgba(255,255,255,.85);border:1px solid rgba(225,29,46,.14);border-left:3px solid var(--red);transition:.25s;position:relative;overflow:hidden}
+.source-card:hover{background:#fff;transform:translateX(4px);box-shadow:0 10px 24px -12px rgba(225,29,46,.4)}
+.source-thumb{width:60px;height:44px;border-radius:9px;flex-shrink:0;background:linear-gradient(145deg,#ff8a94,var(--red));display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--serif);font-weight:900;font-size:12px;overflow:hidden}
+.source-thumb img{width:100%;height:100%;object-fit:cover}
+.source-info{flex:1;min-width:0}
+.source-title{font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.source-meta{font-size:12px;color:var(--ink-3);margin-top:3px;display:block}
+.source-go{font-size:12px;color:var(--red);font-weight:700;flex-shrink:0;display:inline-flex;align-items:center;gap:3px}
+.source-score{font-size:11px;color:var(--red);background:rgba(225,29,46,.08);padding:3px 9px;border-radius:999px;font-weight:700;flex-shrink:0}
+
+/* ---------- 采编工作台 ---------- */
+.workbench{margin:32px auto 0;max-width:820px;background:var(--glass);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border:1px solid rgba(255,255,255,.95);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;text-align:left}
+.wb-tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(225,29,46,.07);border:1px solid rgba(225,29,46,.12);width:max-content;max-width:100%;margin:0 auto 16px}
+.wb-tabs button{padding:8px 18px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink-2);transition:.3s;white-space:nowrap}
+.wb-tabs button.active{background:linear-gradient(145deg,var(--red),var(--red-deep));color:#fff;box-shadow:0 6px 14px -4px rgba(225,29,46,.5)}
+.wb-panel label{display:block;font-size:12.5px;color:var(--ink-3);margin-bottom:8px;font-weight:500}
+.wb-panel textarea{width:100%;min-height:110px;border:1px solid rgba(225,29,46,.16);border-radius:16px;padding:14px 16px;font-family:inherit;font-size:14px;line-height:1.7;color:var(--ink);background:rgba(255,255,255,.8);outline:none;resize:vertical;transition:.25s}
+.wb-panel textarea:focus{border-color:rgba(225,29,46,.5);box-shadow:0 0 0 3px rgba(225,29,46,.1);background:#fff}
+.wb-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px;flex-wrap:wrap}
+.wb-row .hint{font-size:12px;color:var(--ink-3)}
+.primary-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 24px;border-radius:999px;color:#fff;font-size:14px;font-weight:700;transition:.25s;position:relative;overflow:hidden;
+  background:linear-gradient(110deg,var(--red),#ff7a7a 30%,var(--red-deep) 55%,var(--red));background-size:250% 100%;animation:flowLR 3.6s linear infinite;
+  box-shadow:0 10px 24px -8px rgba(225,29,46,.6)}
+.primary-btn:hover{transform:translateY(-2px);box-shadow:0 14px 28px -8px rgba(225,29,46,.7)}
+.primary-btn:disabled{filter:grayscale(.4);opacity:.6;cursor:not-allowed;transform:none}
+.primary-btn svg{width:15px;height:15px}
+.result-wrap{max-width:820px;margin:36px auto 0;padding-bottom:10px}
+.result-card{background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.95);border-radius:var(--radius);box-shadow:var(--shadow-soft);padding:24px 26px;animation:msgIn .5s ease}
+.result-head{display:flex;align-items:flex-start;gap:14px;padding-bottom:18px;border-bottom:1px solid rgba(225,29,46,.1)}
+.result-head .ic{width:44px;height:44px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.result-head .ic svg{width:22px;height:22px}
+.result-head.warn .ic{background:var(--warn-bg);color:var(--warn)}
+.result-head.bad .ic{background:var(--red-soft);color:var(--bad)}
+.result-head b{display:block;font-family:var(--serif);font-size:18px;line-height:1.4}
+.result-head small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:4px}
+.score-big{margin-left:auto;text-align:right;flex-shrink:0}
+.score-big b{font-size:34px;font-family:var(--serif);color:var(--bad);line-height:1}
+.score-big small{margin-top:2px}
+.check-list{list-style:none;margin-top:6px}
+.check-list li{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid rgba(225,29,46,.08);animation:msgIn .45s ease both}
+.check-list li:last-child{border-bottom:none}
+.check-list li:nth-child(2){animation-delay:.12s}.check-list li:nth-child(3){animation-delay:.24s}
+.tag{flex-shrink:0;width:52px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-top:2px}
+.tag.conflict{background:var(--red-soft);color:var(--bad)}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.check-list .c-body{flex:1;min-width:0;font-size:13.5px}
+.check-list .draft{color:var(--ink);font-weight:500}
+.check-list .mag{color:var(--ink-2);margin-top:6px;padding:10px 14px;border-left:3px solid var(--red);background:rgba(225,29,46,.04);border-radius:0 10px 10px 0}
+.check-list .advice{color:var(--red-deep);margin-top:8px;font-weight:500}
+.q-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}
+.q-table th{text-align:left;font-weight:600;color:var(--ink-3);font-size:12px;padding:12px 8px;border-bottom:1px solid rgba(225,29,46,.12)}
+.q-table td{padding:13px 8px;border-bottom:1px solid rgba(225,29,46,.07);animation:msgIn .4s ease both}
+.q-table tr:nth-child(2) td{animation-delay:.1s}.q-table tr:nth-child(3) td{animation-delay:.2s}.q-table tr:nth-child(4) td{animation-delay:.3s}.q-table tr:nth-child(5) td{animation-delay:.4s}.q-table tr:nth-child(6) td{animation-delay:.5s}
+.q-table .baseline{color:var(--ink-3)}
+.q-table td.st{font-weight:700;white-space:nowrap}
+.q-table td.st.fail{color:var(--bad)}
+.baseline-note{margin-top:16px;padding:12px 16px;border-radius:12px;background:rgba(225,29,46,.05);font-size:12.5px;color:var(--ink-2)}
+.baseline-note b{color:var(--red-deep)}
+
+/* ---------- 内容区块（半透明白底保证可读） ---------- */
+.section{margin:70px auto 0;padding:44px 0 40px;background:transparent}
+.section:first-of-type{margin-top:40px}
+body.waves-top .section{background:var(--paper)}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:26px}
+.sec-head{filter:drop-shadow(0 2px 8px rgba(255,255,255,.9))}
+.sec-title{font-family:var(--serif);font-size:27px;font-weight:900;letter-spacing:1px;display:flex;align-items:center;gap:13px}
+.sec-title::before{content:"";width:6px;height:26px;border-radius:4px;background:linear-gradient(var(--red),var(--red-deep))}
+.sec-sub{font-size:13px;color:var(--ink-3)}
+/* 焦点 */
+.focus-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:18px}
+.focus-card{position:relative;border-radius:18px;overflow:hidden;min-height:300px;display:flex;align-items:flex-end;text-align:left;box-shadow:var(--shadow-soft);transition:.35s;background:#2a1220}
+.focus-card:nth-child(2),.focus-card:nth-child(3){min-height:300px}
+.focus-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.focus-card:hover{transform:translateY(-20px);box-shadow:var(--shadow)}
+.focus-card:hover img{transform:scale(1.05)}
+.focus-card .fc-body{position:relative;z-index:1;padding:20px 20px 18px;width:100%;background:linear-gradient(to top,rgba(20,6,10,.86),rgba(20,6,10,.35) 60%,transparent)}
+.focus-card .fc-cat{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--red);padding:3px 10px;border-radius:999px;margin-bottom:8px}
+.focus-card h3{font-family:var(--serif);color:#fff;font-size:17px;line-height:1.45;font-weight:700}
+.focus-card:nth-child(1) h3{font-size:21px}
+.focus-card .fc-meta{font-size:12px;color:rgba(255,255,255,.7);margin-top:6px}
+/* 文章网格 */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.filter-bar button{padding:7px 16px;border-radius:999px;font-size:13px;color:var(--ink-2);background:rgba(255,255,255,.8);border:1px solid rgba(225,29,46,.14);transition:.25s}
+.filter-bar button.active{background:linear-gradient(145deg,var(--red),var(--red-deep));color:#fff;border-color:transparent}
+.article-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.article-card{min-width:0;background:#fff;border:1px solid rgba(225,29,46,.1);border-radius:18px;overflow:hidden;box-shadow:var(--shadow-soft);transition:.35s;display:flex;flex-direction:column;text-align:left;position:relative}
+.article-card:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+.article-cover{height:150px;position:relative;overflow:hidden;background:linear-gradient(140deg,#ff5a67,var(--red) 55%,var(--red-deep))}
+.article-cover img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.article-card:hover .article-cover img{transform:scale(1.06)}
+.article-cover .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);color:rgba(255,255,255,.9);font-weight:900;font-size:22px;letter-spacing:3px}
+.article-cover .cat{position:absolute;top:12px;left:12px;z-index:2;background:rgba(255,255,255,.9);color:var(--red);font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px}
+.article-body{padding:16px 17px 16px;display:flex;flex-direction:column;flex:1}
+.article-body h3{font-family:var(--serif);font-size:15px;font-weight:700;line-height:1.5;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.article-body .excerpt{font-size:12.5px;color:var(--ink-2);flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.article-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid rgba(225,29,46,.08);font-size:11.5px;color:var(--ink-3)}
+.article-foot b{color:var(--red);font-weight:700}
+/* 公告 */
+.notice-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);border-radius:18px;padding:14px 22px;box-shadow:var(--shadow-soft)}
+.notice-item{min-width:0;display:flex;align-items:center;gap:12px;padding:12px 8px;border-bottom:1px solid rgba(225,29,46,.08);font-size:13.5px;color:var(--ink);transition:.2s;text-align:left;width:100%}
+.notice-item:hover{color:var(--red);padding-left:12px;background:rgba(225,29,46,.03)}
+.notice-item .n-date{font-size:11.5px;color:var(--ink-3);flex-shrink:0;font-variant-numeric:tabular-nums}
+.notice-item .n-dot{width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0;opacity:.6}
+.notice-item span.t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 知识库 */
+.kb-top{display:grid;grid-template-columns:320px 1fr;gap:32px;align-items:center}
+.kb-cover{background:#fff;border-radius:18px;padding:16px;box-shadow:var(--shadow-soft);border:1px solid rgba(225,29,46,.08)}
+.kb-cover img{border-radius:10px}
+.kb-desc{background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);border-radius:18px;padding:24px 26px;box-shadow:var(--shadow-soft)}
+.kb-desc h3{font-family:var(--serif);font-size:21px;font-weight:900;margin-bottom:10px}
+.kb-desc p{font-size:14px;color:var(--ink-2);margin-bottom:14px}
+.kb-feats{display:flex;flex-wrap:wrap;gap:10px}
+.kb-feats span{padding:7px 14px;border-radius:999px;background:var(--red-soft);color:var(--red-deep);font-size:12.5px;font-weight:600;border:1px solid rgba(225,29,46,.14)}
+.kb-stats{display:flex;gap:30px;margin-top:18px;flex-wrap:wrap}
+.kb-stats div b{display:block;font-family:var(--serif);font-size:28px;color:var(--red);line-height:1.1}
+.kb-stats div small{font-size:12px;color:var(--ink-3)}
+
+/* ---------- 模态 ---------- */
+.modal-mask{position:fixed;inset:0;z-index:100;background:rgba(60,8,12,.45);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:30px;opacity:0;transition:opacity .3s}
+.modal-mask.show{display:flex;opacity:1}
+.modal{background:#fff;border-radius:24px;max-width:780px;width:100%;max-height:88vh;overflow:hidden;display:flex;flex-direction:column;transform:translateY(30px) scale(.97);transition:transform .35s cubic-bezier(.22,1,.36,1);box-shadow:0 40px 80px -20px rgba(0,0,0,.4)}
+.modal-mask.show .modal{transform:none}
+.modal-head{padding:18px 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(225,29,46,.09);background:linear-gradient(145deg,#fff,var(--red-soft))}
+.modal-head span{font-family:var(--serif);font-weight:900;font-size:17px}
+.modal-close{width:38px;height:38px;border-radius:12px;background:rgba(225,29,46,.08);color:var(--red);display:flex;align-items:center;justify-content:center;transition:.25s}
+.modal-close:hover{background:var(--red);color:#fff;transform:rotate(90deg)}
+.modal-content{padding:28px 34px 36px;overflow-y:auto}
+.modal-content .m-cat{display:inline-block;font-size:12px;font-weight:700;color:var(--red);background:rgba(225,29,46,.08);padding:5px 14px;border-radius:999px;margin-bottom:14px}
+.modal-content h2{font-family:var(--serif);font-size:25px;font-weight:900;line-height:1.45;margin-bottom:10px}
+.modal-content .m-meta{font-size:13px;color:var(--ink-3);margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid rgba(225,29,46,.08)}
+.modal-content p{font-size:15px;color:#2a2a2e;margin-bottom:14px;text-align:justify}
+.modal-content figure{margin:18px 0 22px}
+.modal-content figure img{border-radius:14px;width:100%;box-shadow:0 12px 30px -14px rgba(0,0,0,.35)}
+.modal-content figcaption{text-align:center;font-size:12px;color:var(--ink-3);margin-top:8px}
+.modal-content .risk{margin-top:22px;padding:14px 18px;border-radius:14px;background:var(--red-soft);font-size:12.5px;color:var(--red-deep)}
+.modal-content .m-sources{margin-top:18px;padding-top:14px;border-top:1px dashed rgba(225,29,46,.25);font-size:12.5px;color:var(--red-deep);font-weight:600}
+
+/* ---------- 滚动 reveal ---------- */
+.reveal{opacity:0;transform:translateY(36px);transition:opacity .75s ease,transform .75s cubic-bezier(.22,1,.36,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* ---------- 波纹 / Footer ---------- */
+.ripple{position:relative;overflow:hidden}
+.ripple-effect{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.55);transform:scale(0);animation:rippleAnim .65s ease-out}
+.suggest-chip .ripple-effect,.article-card .ripple-effect{background:rgba(225,29,46,.18)}
+@keyframes rippleAnim{to{transform:scale(3.4);opacity:0}}
+.footer{margin-top:80px;background:linear-gradient(150deg,var(--red-deep),#7d0c15);color:rgba(255,255,255,.85);padding:50px 0 30px;position:relative;z-index:1}
+.footer-grid{display:flex;justify-content:space-between;gap:36px;flex-wrap:wrap}
+.footer .brand-cn{color:#fff}.footer .brand-en{color:rgba(255,255,255,.55)}
+.footer p{font-size:13px;max-width:460px;margin-top:14px;color:rgba(255,255,255,.65)}
+.footer-links{display:flex;gap:44px;flex-wrap:wrap}
+.footer-links h5{font-size:14px;color:#fff;margin-bottom:12px;font-weight:700}
+.footer-links a{display:block;font-size:13px;color:rgba(255,255,255,.6);margin-bottom:8px;transition:.2s}
+.footer-links a:hover{color:#fff;padding-left:4px}
+.footer-bottom{margin-top:36px;padding-top:20px;border-top:1px solid rgba(255,255,255,.14);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:12px;color:rgba(255,255,255,.5)}
+
+@media (max-width:1020px){.article-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.focus-grid{grid-template-columns:1fr 1fr}.focus-card:nth-child(3){display:none}}
+@media (max-width:860px){.nav-links{display:none}.article-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kb-top{grid-template-columns:1fr}.notice-grid{grid-template-columns:1fr}.focus-grid{grid-template-columns:1fr}.focus-card:nth-child(2){display:none}}
+@media (max-width:640px){
+  .wrap{padding:0 18px}.hero{padding:40px 0 70px}.article-grid{grid-template-columns:1fr}.compare{grid-template-columns:1fr}
+  .role-switch button{padding:7px 10px;font-size:12px}.brand-en{display:none}.section{padding:34px 0 30px;margin-top:40px}
+  .modal-content{padding:22px 20px 28px}.agent-meta span:nth-child(3){display:none}
+  .wb-tabs{width:100%;justify-content:center}.wb-tabs button{padding:8px 10px;font-size:12.5px}
+  .result-card{padding:18px}.score-big b{font-size:26px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="waveCanvas"></canvas>
+<div class="veil" id="veil"></div>
+<button class="wave-toggle" id="waveToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M3 18c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/></svg><span>波浪：全页</span></button>
+
+<div class="page">
+
+<nav class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark">周</span><span class="brand-text"><span class="brand-cn">证券市场周刊</span><span class="brand-en">WEEKLY ON STOCK · SINCE 1992</span></span></a>
+    <div class="nav-links">
+      <a href="#agent"><span>知识库Agent</span></a><a href="#articles"><span>周刊原创</span></a><a href="#notices"><span>公告解读</span></a>
+    </div>
+    <div class="nav-right">
+      <div class="role-switch" id="roleSwitch">
+        <button class="active" data-role="paid"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 6.9H22l-6 4.4 2.3 7.2L12 16.4 5.7 20.5 8 13.3l-6-4.4h7.6z"/></svg><span>付费用户 · 投研问答</span></button>
+        <button data-role="editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><span>内部采编 · 编辑助手</span></button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== Hero ===================== -->
+<header class="hero wrap" id="agent">
+  <h1 id="heroTitle">问周刊，每个答案<em>都有出处</em></h1>
+  <p class="lead" id="heroLead">通用大模型根据网络数据作答，周刊Agent只根据本刊往期观点作答——用户付费的，正是这些年沉淀下来的独家判断。</p>
+
+  <div id="paidBox">
+    <div class="agent-card" id="agentCard">
+      <textarea class="agent-input" id="agentInput" rows="3" placeholder=""></textarea>
+      <div class="agent-footer">
+      <div class="agent-meta">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>仅检索周刊私有知识库</span></span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg><span>回答附原文溯源</span></span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg><span>1992年创刊 · 往期杂志 + 原创稿件</span></span>
+      </div>
+      <button class="send-btn" id="sendBtn" aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg><span>提问</span></button>
+      </div>
+    </div>
+    <div class="suggestions" id="suggestions">
+      <button class="suggest-chip ripple" data-q="q1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>周刊怎么看九阳股份？</span></button>
+      <button class="suggest-chip ripple" data-q="q2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>11月27日A股为什么大涨？</span></button>
+      <button class="suggest-chip ripple" data-q="q3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>国产算力这条线的逻辑？</span></button>
+      <button class="suggest-chip ripple" data-q="q4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>周刊对2027年市场有何判断？</span></button>
+    </div>
+  </div>
+
+  <div id="editorBox" hidden>
+    <div class="workbench">
+      <div class="wb-head">
+        <div class="wb-title"><span class="wb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></span><div><b>采编工作台</b><small>发稿前先过两道关：观点一致 · 质量达标</small></div></div>
+        <div class="wb-tabs" id="wbTabs">
+          <button class="active" data-tab="check"><span>观点一致性校验</span></button>
+          <button data-tab="quality"><span>发稿质量基线</span></button>
+        </div>
+      </div>
+      <div class="wb-panel" data-panel="check">
+        <label>粘贴待发稿件段落，自动比对周刊往期对同一公司 / 行业的观点</label>
+        <textarea id="draftCheck">九阳股份作为小家电龙头，近期股价表现强势，自8月25日以来涨幅达400%，基本面扎实，业绩支撑明确，建议投资者逢低布局，享受行业景气上行红利。</textarea>
+        <div class="wb-row"><span class="hint">比对范围：本刊历史稿件中涉及「九阳股份」的全部报道</span>
+          <button class="primary-btn" id="runCheck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>开始比对</span></button></div>
+      </div>
+      <div class="wb-panel" data-panel="quality" hidden>
+        <label>粘贴本期稿件正文，按往期周刊的“下限”检测是否达到发稿最低标准</label>
+        <textarea id="draftQuality">九阳股份作为小家电龙头，近期股价表现强势，自8月25日以来涨幅达400%，基本面扎实，业绩支撑明确，建议投资者逢低布局，享受行业景气上行红利。公司品牌力强，渠道完善，未来成长空间广阔。</textarea>
+        <div class="wb-row"><span class="hint">基线来源：本刊近12期原创稿件的最低质量统计</span>
+          <button class="primary-btn" id="runQuality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg><span>开始检测</span></button></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="paidMain"><div class="wrap"><div class="chat-stream" id="chatStream"></div></div></main>
+<main id="editorMain" hidden><div class="wrap"><div class="result-wrap" id="resultWrap"></div></div></main>
+
+<div id="pools" hidden><div class="article-full" id="full-qdy093630"><span class="m-cat">看市场</span><h2>山鹰国际复牌一字板涨停 有望获同业资本、地方国资等多重支撑</h2><div class="m-meta">文 | 证券市场周刊 · 2026-11-27 · 来源：证券市场周刊官网</div><p>11月26日，山鹰国际（600567）复牌后股价一字板涨停，全天价格均为1.01元。盘口上，呈现典型的缩量涨停特征。成交额3559万元，换手率为0.57%。有市场人士表示，与之对应的是潜在买盘巨大，山鹰国际封单量达到了几百万手。</p><p>11月18日晚间，山鹰国际公告“筹划重大事项”并申请停牌，19日至25日停牌五个交易日。25日晚披露收到《要约收购报告书摘要》并公告26日复牌，复牌后即一字板涨停。</p><p>25日晚发布的公告称，收到程俊出具的《要约收购报告书摘要》，拟向公司全体股东发出部分要约：收购股份310,272,906股，占公司已发行股份总数62.05亿股的5.00%；要约价格1.18元/股，较停牌前0.92元的收盘价溢价约28.26%；要约期限60个自然日，不以终止公司上市地位为目的。</p><p>上述市场人士分析指出，该要约之所以获得二级市场资金认可、造成股价强势涨停，主要有三方面原因。</p><p>其一，履约资金已足额到位。本次要约所需最高资金总额约3.66亿元，收购人已将同额资金存入中国证券登记结算上海分公司指定账户，履约保证金覆盖率达100%，资金为合法自有及自筹，不来源于上市公司及其关联方，亦不存在由控股股东、实际控制人提供财务资助的情形。</p><p>其二，收购人对退市风险作出明确安排。公告显示，收购人已关注到公司股价曾跌破面值、存在退市风险，若公司因触及《上海证券交易所股票上市规则》相关退市条款而终止上市，收购人将继续完成本次要约收购事项。</p><p>其三，出资方为同业产业资本而非财务投资者。程俊任武汉金凤凰纸业、金凤凰纸业（孝感）执行董事，主营瓦楞纸研发及废纸回收，与山鹰国际处于同一赛道。产业资本以现金溢价购入股份，其信号意义强于一般性财务投资。</p><p>从经营基本面来看，山鹰国际的规模体量居行业前列。公司在安徽马鞍山、浙江嘉兴、福建漳州、湖北荆州、广东肇庆、吉林松原、安徽宿州布局七大造纸基地，现有落地产能已达千万吨，位列全国第二；包装板块年产量超过20亿平方米，同样位居全国第二；此外公司在东南亚布局再生浆基地，并在越南、泰国设有二级厂等。</p><p>在周期亏损的压力下，公司股价低迷，11月中旬曾一度跌破1元大关。</p><p>尽管面临盈利端承压的困境，仍有多项有利因素，对公司经营底盘和盈利预期改善或构成支撑。</p><p>一是现金流与债务结构。前三季度经营活动现金流量净额23.05亿元，同比增长 8.45%；2025年全年为33.81亿元，业务造血能力依然良好。一年内到期的非流动负债由2024年末的57.66亿元降至2025年末的21.33亿元，集中偿债高峰平稳度过。</p><p>二是运营效率维持稳健，库存处于去化状态。公司表示，后续策略为战略收缩聚焦和回笼现金流。</p><p>三是行业价差存在边际改善迹象。中金公司认为10月提价落地优于此前偏悲观预期，废纸价格回落后盈利有望修复；兴业证券判断四季度纸企利润环比改善；卓创资讯预计四季度包装纸温和修复、呈先弱后强走势。</p><p>11月4日，山鹰国际公告收到浙江省海盐经济开发区管理委员会出具的《支持工作函》。公告显示，浙江省海盐经济开发区管理委员会就支持公司有关事项作出意向性说明，拟向公司及公司全资子公司浙江山鹰纸业有限公司（以下简称“浙江山鹰”）提供不超过人民币8亿元的阶段性流动性支持。</p><p>对于本次要约收购方程俊，其所在企业武汉金凤凰纸业和金凤凰纸业（孝感）有限公司主营业务均为瓦楞纸研发、生产、销售及废纸回收。据报道金凤凰纸业为湖北地区规模较大的瓦楞原纸生产企业，拥有武汉、孝感两大生产基地，具备年产几百万吨瓦楞原纸的生产规模。由于要约方与山鹰国际同属一个经营领域，本次要约在完成托底与价值背书的前提下，双方存在展开深度协同的可能性。</p><p>一是地理与原料层面的协同预期。金凤凰与山鹰国际废纸回收半径或有重叠。若山鹰的再生资源回收体系与金凤凰的废纸采购网络实现对接，在国废价格波动加剧的周期中，原料端议价能力与调配效率有望提升。</p><p>二是业务与客户层面的协同预期。金凤凰主营高强瓦楞原纸，山鹰国际覆盖箱板纸、特种纸、纸板及纸制品包装，产品结构存在一定互补。金凤凰具备家电与食品饮料头部客户的指定供应商资格，山鹰包装板块年产超20亿平方米并在越南、泰国设有二级厂，双方在从原纸到包装再到终端客户的链条上或实现对接。</p><p>综上来看，山鹰国际的底部区间正获得多方力挺，同时公司自身经营现金流一直为净流入，一年内到期债务大幅下降；国废与成纸价差在四季度存在走阔条件预期，公司有望争取早日将产能转化为盈利能力。在多项有利条件推动下，山鹰国际股价或有望摆脱低迷。</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-qdy130330"><span class="m-cat">看市场</span><h2>A股，明天又要数涨停板？</h2><div class="m-meta">文 | 水岸 · 2026-11-29 · 来源：证券市场周刊官网</div><p>“行情总在狂热中见顶，在低沉处反转”，这一内在规律在今年6月与最新都一一清晰上演。11月27日，市场突然大涨，主要指数走出了3%~14%不等的超级行情，当天，超5300只个股上涨，多达439只个股涨停。连续超跌之后，大反攻已经来了。</p><figure><img src="assets/site/m/202611291795928558854491.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>11月27日，指数、板块与个股集体爆发，涨停股显著增多之后，连涨股与连板股数量也在大幅增加。</p><p>截至11月27日，连涨天数在3天及以上的个股数量则达到了150家，行业分布在科技、建筑、消费、化工等多个主线（见表1）。</p><figure><img src="assets/site/m/202611291795928558823625.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>科技中的硬件设备最为“抢镜”。11月27日市场整体大涨背后，连涨股的板块联动效应大幅增加，硬件设备是典型之一，其背后是PCB、CPO、光通信、存储芯片等细分方向的同步发力，中京电子、天孚通信、生益电子、光库科技、新易盛、联讯仪器等均在其中。</p><p>中京电子连涨8天，其间涨幅接近翻倍，达到了93%，11月27日，公司股价上涨了9.72%。公司主营为印制电路板（PCB），其珠海载板专线系MSAP产线可用于800G、1.6T及以上光模块PCB生产与研发。</p><p>可以直观地看到，中京电子股价早在11月27日全市场大涨前即已启动，明显领涨，这背后是资金对“印制电路板缺货”消息的炒作。近日，中京电子已发布了异常波动公告，但股价仍然上涨（见图1）。</p><figure><img src="assets/site/m/202611291795928558182812.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>值得一提的是，在赛道股集体回升下，之前的“炒名字”概念明显降温，之前还连涨的金新农、好当家等均在11月27日收跌。8月下旬以来大涨400%的九阳股份一度高位“跳水”接近跌停，但之后拉起且收红，实现5连涨。</p><p>纯概念股分化，是资金“高低切”、变换赛道的直观表现，11月27日当天，有太多业绩增长强劲的低位股大涨，且很多正在走出“将要突破或反转”的行情。</p><p>11月27日的大涨是一个市场情绪空转多的重大信号，在150只个股连涨同时，仅27只个股连跌3天。但在此前一天，市场则还是另一番景象，且呈现出“连跌股显著高于连涨股”的极端分歧局面。</p><p>同样统计连涨3天及以上个股数量来看，11月26日为78家，11月25日为133家，11月24日为71家，11月23日与11月20日则分别为38家与53家。</p><p>与领涨股相对，连跌股则呈现出了大不一样的表现。连跌3天及以上的个股数量，11月26日为1994家，11月23日~25日在300家~500家，11月20日则达到了3569家。连涨股与连跌股呈现了明显的差异（见图2）。</p><figure><img src="assets/site/m/202611291795928558887743.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>截至11月26日，很多个股不止是连跌超过3天，而是超过10天，如天顺风能、东华能源等（见表2）。</p><figure><img src="assets/site/m/202611291795928558816283.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>截至11月26日，天顺风能已连跌15天，其间下跌27%，创出新低。公司主营为风电零部件，有储能、绿色电力等概念。但这在背后，公司有一份业绩翻倍的“答卷”，公司前三季度净利润约2.04亿元，同比增长193.02%。值得一提的是，在市场整体调整时，其股价则一度逆市强势上涨，9月10日~9月17日累计上涨30%。</p><p>东华能源，截至11月26日连跌11天，其间下跌24%。东华能源是昔日的5倍大牛股，自2015年随市场牛市创出新高之后，股价“腰斩”后再度“腰斩”，如今已不到4元。</p><p>连涨股与连跌股的两极分化是资金从“总量宽裕”到“结构分配”的必然趋势——但增量资金缺席，市场只能以“抽血”的方式向少数板块与个股集中，很多个股则不得已以“时间阴跌”的方式完成与内在价值相匹配的回归。</p><p>但11月27日这天的“全市场大涨”，正在打破这种零和与对立结构。</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-qdy131340"><span class="m-cat">看市场</span><h2>券商合并进入深水区，牌照、客户重叠难题待解</h2><div class="m-meta">文 | 惠凯 · 2026-11-29 · 来源：证券市场周刊官网</div><p>中金吸收信达证券、东兴证券完成交割，券商并购转入深水区；多地国资系券商合并预期升温，牌照与客户重叠成关键掣肘。</p><p>近期，中金公司(601995.SH)合并信达证券、东兴证券事宜正式完成交割，券商合并重组进入新的阶段。此前多轮券商合并效果显著，剩余同一实控人旗下的多家券商，或同一省市的不同券商的合并预期也随之升温，如上海、江苏、北京、湖北等地国资旗下有多家券商，但也存在估值走低甚至破净、同类型牌照处置等难题。</p><figure><img src="assets/site/m/202611291795929168346718.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>中金公司换股吸收合并信达证券、东兴证券已于2026年10月26日完成交割。最新公告显示，东兴证券原董事长李娟、信达证券原董事长林志忠正式出任中金公司总裁助理、管理委员会成员，加入中金的高管团队，三家公司的整合进入到人事融合阶段。至此，A股券商并购整合再下一城。</p><p>A股券商合并是近三年券商行业的主线逻辑之一，得到了政策大力支持。2024年3月，证监会发布《关于加强证券公司和公募基金监管加快推进建设一流投资银行和投资机构的意见（试行）》，“力争通过5年左右时间，基本形成‘教科书式’的监管模式和行业标准，行业机构定位得到校正、功能发挥更加有效、经营理念更加稳健、发展模式更加集约、公司治理更加健全、合规风控更加自觉、行业生态持续优化，推动形成10家左右优质头部机构引领行业高质量发展的态势”，“适度拓宽优质机构资本空间，支持头部机构通过并购重组、组织创新等方式做优做强。”其后，国务院印发《关于加强监管防范风险推动资本市场高质量发展的若干意见》（新“国九条”），鼓励引导头部公司立足主业、加大对产业链上市公司的整合力度。</p><p>在政策支持下，近两年券商合并显著加速，出现了如国联民生合并、国泰君安证券吸收合并海通证券、中金公司合并信达证券和东兴证券、东方证券合并上海证券等典型案例，对券商格局产生重大影响。以前，头部券商格局为“三中一华一海”，现如今已变成中信证券、国泰海通证券“双雄”竞逐的格局，而中金公司在完成合并后，资产和业务、业绩规模也显著提升。也有部分中小券商借合并加快了扩张步伐，比如浙商证券合并国都证券、西部证券合并国融证券。经过一系列合并重组，国内券商数量显著减少，集中度明显提升。</p><p>随着券商合并进入深水区，剩余同一实控人旗下券商的合并预期正在升温。Wind显示，A股当前仍有近10家上市券商为同一实控人，或虽不是同一实控人，但实控人是同一地区的不同国资股东。分地域来看，主要集中在浙江、上海、江苏、湖北等地。</p><p>2026年三季报披露，浙商证券 (601878.SH) 、财通证券(601108.SH)今年1月—9月的营收分别是79.27亿元、56.93亿元，分别排A股券商20位、24位，两者合计营收达136.2亿元，位居A股券商的第12位，超过东方证券、方正证券、兴业证券、光大证券、华安证券等。归母净利润角度，浙商证券、财通证券今年前三季度的归母净利润分别是22.86亿元、23.17亿元，分别排A股券商的21位、20位，46.03亿元合计金额跃居第14位，超过方正证券、光大证券、兴业证券、东吴证券。</p><p>浙商证券、财通证券的业绩规模均处在A股券商中游，且两家券商规模排名较为接近，如果合并，将显著提升资产、业绩规模和行业排名，形成较强的规模效应。对此，有多位股民曾表达了期待的态度。比如2025年8月，就有财通证券的股东在投资者互动平台提出：“财通证券和浙商证券是否存在一定的重组可行性？这两家公司目前有没有业务往来？”对此，财通证券回应称：“公司与浙商证券在投行、投资、期货等领域有同业合作”，如有并购重组动作，将及时公告。</p><p>浙商证券的股东支持浙商证券通过并购做大做强。2024年4月，浙江交通集团董事长高浩孟到浙商证券调研指导，彼时向浙商证券高管表示：“要紧抓国家培育一流投资银行和投资机构的机遇，通过外延式发展补足短板、优化结构配置，同时要敢做减法，提升发展效能，加快跻身中大型券商行列。”</p><p>2025年，浙商证券收购了国都证券。国都证券是一家小型非上市券商，浙商证券收购国都证券后，规模和排名有所提升，但提升幅度不是很大。</p><p>曾有投资者在互动平台向浙商证券提出：“作为浙江省内唯二的上市券商，是否存在合并吸收财通证券的可能，形成浙商证券—浙商期货—浙商银行的控股金融公司？”浙商证券回应称：无吸收合并其他省内券商的相关计划。</p><p>Wind显示，财通证券的实控人是浙江省财政厅，浙商证券的实控人为浙江省交通投资集团有限公司——后者是浙江省国资委旗下企业。两家券商的业务和资质有一定重叠，可能成为影响合并预期的重要阻碍。</p><p>在公募牌照方面，公开信息显示，财通证券旗下有财通基金、财通资管，而浙商证券则持股浙商基金，并通过国都证券间接持有中欧基金20%的股权。如果财通证券、浙商证券两家券商合并，旗下多个公募业务的协同和整合或出售的处理将较为复杂。</p><p>值得一提的是，财通证券和另一家券商还有着股权关系。湘财证券的控股股东为湘财股份，而湘财股份的大股东又是新湖控股有限公司，二股东为浙江财商实业控股有限公司。浙江财商实业的股权穿透后的大股东为浙江省浙商资产管理股份有限公司。工商信息显示，浙商资产的二股东是财通证券的全资子公司财通创新投资有限公司。财通证券公告披露，财通证券持有浙商资产18.74%的股权，浙商资产又间接持股湘财股份。</p><p>曾有投资者在2025年向财通证券询问：“公司通过控股子公司持有部分湘财证券母公司湘财股份的股权，请问公司是否有计划与湘财股份控股股东新湖控股及湘财股份重组合并？”财通证券回应：“以湘财股份的公告为准。”</p><p>与浙商证券、财通证券关系较为类似的还有天风证券、长江证券。长江证券和天风证券的注册地均是湖北。几年前，天风证券原股东出现金融风险，在风险化解的过程中，大股东变更为湖北省属国企湖北宏泰集团，实际控制人为湖北省财政厅。长江证券也在2025年出现股东变更，长江产业投资集团有限公司受让原股东持有的长江证券15.6%的股权，成为现大股东。工商信息显示，长江产业投资集团是湖北省国资委旗下的全资子公司。</p><p>Wind显示，2026年前三季度，长江证券的营收88.75亿元，归母净利润36.55亿元，分别排A股券商18位、15位。同期天风证券的营收、归母净利润分别是17.19亿元、0.15亿元，分别排42位、47位。两家券商大致处于A股券商的中部和末尾区域。如果以合计营收来看，长江证券和天风证券今年前三季度营收之和为105.94亿元，超过了中泰证券、兴业证券、光大证券，跃居A股券商15位。</p><p>市场中有关两家券商的合并猜测一直存在。对此，早在2021年4月，天风证券就在投资者互动平台回应，“与长江证券合并传闻不属实”。接着在2024年9月的长江证券半年报业绩说明会上，面对股东提出的与天风证券的合并预期，长江证券副总裁、董秘周纯回应：“无应披露而未披露的重大事项。”</p><p>今年5月，罗国华出任天风证券总裁。公开信息显示，他此前长期在长江证券工作，2018年—2021年历任长江证券总裁助理、长江证券控股子公司长江期货董事长、长江证券副总裁等职务，对长江证券较为熟悉。2022年—2026年，罗国华出任上海证券的总经理，任职期间东方证券合并上海证券。而且2025年加入天风证券出任财务总监的汪洋，此前也在上海证券担任财务总监，二人对券商合并工作和相关流程较为熟悉。</p><p>当然，两家券商也有一些业务上的重叠，合并一方面有利于减少无效竞争，但也存在一定的整合难度。比如天风证券和长江证券均在研究所业务方面有较强表现，受到不少资管机构的重视。另外两家券商注册地虽同在湖北，但实控人不是同一家，也可能加大双方的沟通复杂程度。</p><p>Wind显示，天风证券持有金融街证券（1476.HK,前身为“恒泰证券”）16.9%的股权，是金融街证券的二股东，大股东是北京市属国企北京华融综合投资有限公司。</p><p>在北京国资体系下，首创证券是北京国资控股的A股上市券商平台，实控人是北京市国资委。首创证券的A股PB(LF)达2.37倍，处在A股券商估值最高的一档。金融街证券的港股PB(MRQ)估值只有0.29倍，股价只有每股净资产的三成左右，PB估值远低于首创证券。</p><p>第一创业亦和首创证券有一定的合并预期。公开信息显示，北京国有资本运营管理有限公司等3家市属国企合计持有第一创业21%的股权。2026年前三季度，首创证券、第一创业的营收分别是19.69亿元、28.5亿元，排A股券商30名—40名之间。两家券商营收的总和为48.19亿元，攀升到A股券商的25名，超过西部证券、国元证券、东北证券、华西证券等，规模显著提升。</p><p>另外，2025年北京市国有资产经营有限责任公司收购瑞银集团持有的瑞信证券股权、方正证券持有的瑞信证券股权，持股比例达85%，成为瑞信证券控股股东，并更名为北京证券。瑞信证券在投行业务和跨国业务方面有一定的资源禀赋。不过北京证券的业绩有较为急迫的改善压力。年报显示，北京证券2025年营收只有2377.61万元，同比下滑58.18%；净利润亏损1.45亿元，是少数2025年出现亏损的券商。</p><p>在投资者互动平台上，有投资者多次向首创证券询问是否有并购计划，首创证券均给出否定答复。</p><p>山西证券是山西唯一一家上市券商。山西证券在A股券商里排名位于中游。Wind显示2026年前三季度，山西证券营收25.1亿元，归母净利润7.79亿元，A股券商里分别排35位、36位。山西省内还有另一家券商大同证券，后者没有上市。山西证券、大同证券的合并预期也受到投资人高度期待。</p><p>投资者互动平台显示，2025年12月，有投资者向山西证券提问“网上传闻公司准备和大同证券合并，请问是否属实？”山西证券回应表示：“公司目前不存在应披露而未披露的重大事项，如有相关计划，公司将严格按照相关规定及时履行信息披露义务。”</p><p>山西证券、大同证券均深耕山西市场，不过实控人不同。公开信息显示，山西证券的实控人是山西省财政厅。而大同证券年报显示，大股东是上海中科生命科学发展有限公司，持股比例29.84%，二股东是大同银星金店有限公司，是唯二持股比例超过20%的股东，都是民企。</p><p>另外，山西证券旗下还有控股子公司中德证券，持股比例66.7%，专注于投行业务，二股东是德意志银行。近年来，大型IPO项目频出，对投行的承销、跟投、研究等提出了更高要求，投行头部化趋势明显，大型投行在IPO业务方面更具优势，中德证券IPO业务承压。Wind显示，中德证券的IPO业务集中在2021年—2022年，2023年后IPO承销保荐项目为零。</p><p>今年6月，有投资者向山西证券建议“中小证券公司太难了，在夹缝中生存处境有点尴尬，不如找一些同样处境的同业进行兼并重组，既能资源整合，也能减少同业内卷，提升实力，快速做大做强。第一步可以从内部开始考虑吸收合并控股子公司中德证券，把它纳入山西证券统一品牌运营”。山西证券回应：“公司将持续深耕主业、深化业务转型，多措并举提升经营质效，推动公司高质量发展。”但并未就吸收合并中德证券给出明确回复。</p><figure><img src="assets/site/m/202611291795929168830665.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>（本文已刊发于11月21日出版的《证券市场周刊》。文中提及个股仅为举例分析，不作投资建议。）</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-qdy145402"><span class="m-cat">看市场</span><h2>1000亿元的第三批互换便利落地，修复A股估值体系</h2><div class="m-meta">文 | 杨练 · 2026-11-27 · 来源：证券市场周刊官网</div><p>11月3日，中国人民银行开展第三批证券、基金、保险公司互换便利（SFISF）操作：规模1000亿元，31家证券公司、基金管理公司参与投标，中标费率10个基点，期限1年，可视情展期。这是该工具自2024年10月创设以来单次规模最大的一次操作，单次投放量已接近前两批之和，参与机构由20家增至31家，意向申报额度超过1000亿元。</p><p>截至11月16日，中金公司、中信证券、国泰海通、中信建投、东方证券、国信证券、浙商证券、国联民生证券、平安证券、长城证券等多家券商已完成项下首批股票买入。规模、机制、行为三个层面的同步变化，说明这项工具正从阶段性应急安排转向常态化的逆周期调节机制。</p><figure><img src="assets/site/m/202611271795762340688257.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>互换便利是2024年10月创设的中国首个专门支持资本市场的结构性货币政策工具，首期额度5000亿元、分次操作。符合条件的证券公司、基金管理公司、保险公司，以自持的债券、股票ETF、沪深300成分股、公募REITs等资产作为质押品，向央行换入国债、央行票据等高等级流动性资产；再以换入的高等级资产在银行间市场开展质押式回购融资，融入资金只能投向资本市场，用于股票、股票ETF的投资和做市。</p><p>这一设计的关键在于它改变的是机构资产的流动性结构，而非货币总量。央行换出央票、换入权益类与债券资产的过程是资产负债表资产端的结构变化，不涉及基础货币投放，也不改变稳健的货币政策基调。对市场而言，政策支持因此可以定向抵达权益投资端，不会外溢为整体宽松；对机构而言，手中“流动性差但价值不差”的持仓可以在不卖出股票的前提下转化为可融资的流动性。</p><p>第一批SFISF于2024年10月21日操作，规模500亿元，20家机构参与，中标费率20个基点；第二批于2025年1月2日完成招标，规模550亿元，仍为20家机构，最高投标费率30个基点，最低10个基点，中标费率降至10个基点。第三批于2026年11月3日落地，规模1000亿元，31家证券公司与基金管理公司参与，中标费率维持在10个基点。</p><p>三批SFISF累计操作2050亿元，由于工具到期后可申请展期，第三批落地前余额为1050亿元——这意味着前两批额度通过展期得以保留，并未被强制回收，工具从“到期归还”变成了“可续期使用”。第三批单次规模相当于前两批合计的95%，参与机构增加55%，费率则稳定在低位。</p><p>申报端的变化更能说明机构态度：本次意向申报额度超过1000亿元，31家机构平均约32亿元，而前两批的实际操作规模分别为500亿元和550亿元。从“给多少用多少”到“申报额度打满”，反映的是机构对这一工具的定价机制、操作流程与合规路径已经跑通，使用意愿实质性上升。</p><p>在展期、降费、质押与操作模式以及长期制度性安排上，本轮政策有四个优化：</p><p>其一，展期常态化，解决久期错配。工具期限1年，可视情展期，推出以来已多次展期，余额保持1050亿元。对公募基金与券商自营而言，权益增持的收益兑付周期往往长于1年；若资金需按期回笼，机构在到期前就可能被迫减持，工具反而制造新的抛压。展期把“1年期”变成“可续期的1年期”，使资金来源久期与权益配置久期匹配，机构才敢把它当作配置工具，而非短期交易工具。</p><p>其二，费率持续下行，成本约束基本解除。中标费率由首批的20个基点降至第二批、第三批的10个基点，2025年1月2日央行、证监会召开的座谈会进一步明确“适当降低互换费率”。按10个基点测算，1000亿元额度的年化互换成本约为1亿元，对参与机构已低到不构成决策约束。费率更多是信号：监管在持续压低使用政策工具的门槛，而非回收政策红利。</p><p>其三，质押与操作模式优化，压缩“中标到买入”的时滞，这是本轮较为实质的技术改进。质押品按风险特征分档设置折扣率，且较市场水平更优惠；允许以央票作为质押券开展回购；操作流程持续简化。效果在落地环节直接可见——中金公司11月3日中标163亿元，11月4日即完成项下首批质押式回购交易，质押券为2026年第一期互换便利央行票据；国泰海通11月6日完成回购融资交易并完成首批股票买入；浙商证券11月9日、国联民生证券11月11日相继完成首批股票投资。从“中标”到“买入”，由过去的数周压缩至T+1到数个交易日，政策意图向市场行为的转化效率明显提高。</p><p>其四，与回购增持再贷款形成双工具闭环。上述座谈会明确了股票回购增持再贷款由阶段性安排转为长期制度性安排，利率由1.25%下调至1%，自11月4日起执行，支持对象为21家全国性银行和5家系统重要性城商行，支持比例100%，期限1年并可展期。工具实施以来签约金额约4400亿元，累计发放超2800亿元，座谈会后银行报送的额度申请已超过2000亿元。一端是上市公司与主要股东的回购增持，一端是券商、公募的增持与做市，两端同时降成本，稳市从单一工具转向组合安排。配套措施还包括护盘式回购规则优化、18只主动ETF募集360亿元并加快建仓、两融风控指标研究优化等。</p><p>互换便利的作用路径分三层：机构申报、央行费率招标、完成资产互换；机构以换入的央票、国债在银行间市场质押式回购融资；融入资金投向股票与股票ETF的投资、做市。每一层都有明确约束：额度由央行核定，用途由规则限定，标的选择由机构自主。这决定了“额度落地”与“资金入市”之间存在天然时滞，也决定了政策不干预机构选股，稳市效果依靠机构的专业定价能力实现。</p><p>落地进度上，头部机构承担主要份额并率先行动。已披露的中标规模中，中金公司163亿元、中信证券100亿元、国泰海通证券100亿元、国投证券60亿元、东吴证券50亿元；截至11月6日已有26家券商确认中标。国泰海通证券前两批额度已用于增持A股及股票ETF，本次中标规模较前两次大幅提升。中小机构随后跟进，国联民生证券所投标的覆盖沪、深、北三家交易所，持仓结构更为分散，这种“头部先行、中小跟进”的节奏比一次性集中买入更接近持续买盘的形成方式。</p><p>有一个结构性事实需要关注：第三批31家投标主体均为证券公司与基金管理公司，保险机构并未出现在中标名单之中，而工具的制度设计本身覆盖保险机构。这意味着当前参与结构仍是“券商+公募”主导，险资这一超长期资金尚未实质入场。工具若要在“长期资本、耐心资本”上发挥更大作用，保险资金的参与是下一步最值得观察的变量。</p><p>短期来看，SFISF的直接效果是缓解流动性压力、减少被动抛售。市场偏弱阶段，公募面临赎回、券商自营面临估值回撤，最容易出现“越跌越卖”。互换便利提供了一条不卖股票也能融资的通道，等于在抛压形成之前加了一道缓冲。</p><p>中期来看，SFISF矫正的是机构的顺周期行为。A股机构行为长期呈现“上涨加仓、下跌减仓”的特征，放大市场波动。互换便利在市场偏弱时提供低成本、可展期的流动性，使机构有条件逆周期操作，从“被动应对赎回”转向“主动配置”。</p><p>长期来看，SFISF改变的是估值定价的分母。工具通过降低机构的持有成本与交易摩擦，压缩流动性折价与尾部风险溢价，影响体现在估值中枢而非增量资金规模。据山西证券测算，第三批SFISF落地后互换便利可参考的支持池约2050亿元，占A股自由流通市值约0.43%；叠加回购增持再贷款签约4400亿元、主动ETF募资350亿元，三项工具可动用规模合计约6800亿元，占自由流通市值约1.42%（这里为政策可动用/签约额度口径，不等于即时入市资金）。这组数据说明政策工具是催化剂，不是托举指数的主力资金，其价值在于用较小的资金规模改变风险溢价，而不是靠资金量直接推动指数。</p><p>对券商而言，SFISF的影响更为具体：增量资金入市提振交投，利好经纪、两融、权益自营与资管业务；参与互换便利本身提供低成本资金来源，强化用表能力，做市业务获得稳定的流动性支持。</p><p>（本文已刊发于11月21日出版的《证券市场周刊》。）</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-qdy162254"><span class="m-cat">公司动态</span><h2>二十五载笃行不怠 常熟银行打造县域普惠金融鲜活样本</h2><div class="m-meta">文 | 证券市场周刊 · 2026-11-27 · 来源：证券市场周刊官网</div><p>11月28日，常熟银行迎来改制25周年。2001年的这一天，常熟市农村信用合作社联合社整体改制为常熟市农村商业银行（2004年8月更名为江苏常熟农村商业银行），成为新世纪农村金融体制改革首批三家试点之一。</p><p>这25年，也是中国金融坐标不断校准的25年。2017年，全国金融工作会议把“服务实体经济、防控金融风险、深化金融改革”确立为三大任务；2023年，中央金融工作会议提出加快建设金融强国，做好科技金融、绿色金融、普惠金融、养老金融、数字金融“五篇大文章”，要求“把更多金融资源用于促进科技创新、先进制造、绿色发展和中小微企业”；“十五五”规划建议也对中小金融机构发展给出“专注主业、完善治理、错位发展”的定位。表述几经迭代，落点始终是同一处：金融的价值，由它服务实体经济的深度来度量。</p><p>常熟银行的25年，就落在这条坐标线上。规模的增长、模式的迭代、股权的变迁，每一步都能在政策文本里找到对应的刻度。常熟银行的发展历程正是中国县域金融改革的一段浓缩史。</p><p>上世纪末的县域金融，难题是一个“散”字：改制之前，35家小法人各自为战，授信标准不一，风控能力薄弱，谁也扛不起一支支农支小的队伍。常熟银行改制要解的第一道题是将35家小法人并为一个法人，统一授信、统一风控、统一服务标准才成为可能。</p><p>2003年，国务院印发《深化农村信用社改革试点方案》，以“明晰产权关系、强化约束机制、增强服务功能、国家适当支持、地方政府负责”为主线，把农信社改造为自主经营、自负盈亏的市场主体。产权清晰之后，县域银行的坐标才开始被反复校正。</p><p>2019年，银保监办发文将农商行定位为支农支小“主力军”，划出“机构不出县、业务不跨县”的边界；2023年，中央金融工作会议要求中小机构“立足当地开展特色化经营”；2025年，“十五五”规划建议提出“错位发展”，中央经济工作会议部署“减量提质”；2025年，中央一号文件要求“一省一策”加快农信社改革。四次定坐标，指向同一处：价值不在做大，而在做深。</p><p>常熟银行的规模，正是在这个方向上长出来的。25年间，常熟银行总资产从改制当年的103.77亿元增至4286.24亿元，为改制之年的41倍，资产质量长期处在A股上市银行第一梯队。</p><p>改制当年，常熟银行注册资本1.0017亿元，存款总额81.62亿元，贷款总额30.63亿元，年末资产总额103.77亿元。25年后，常熟银行总资产达到4286.24亿元。按一级资本排名，位列英国《银行家》“2026年全球银行1000强”第362位，连续多年居“陀螺”评价体系县域农商行首位。</p><p>但只看“41倍”，会错过真正的变化——41倍是怎么来的？常熟银行历年财报给出的答案是一致的：规模长在实体经济的贷款上，而非靠同业资产和金融投资“垒”出来的。</p><p>截至2026年三季度末，常熟银行总贷款2746.48亿元，是2001年的89.7倍；总存款3294.61亿元，是2001年的40.4倍。贷款占资产的比重，由改制当年的29.5%升至64.1%。</p><p>规模之上，常熟银行的效益没有掉队——自2016年登陆A股至2025年，营业收入与归母净利润同比增速连续为正。2026年以来截至三季度末，加权平均净资产收益率（ROE）为14.62%，在A股上市银行中位居前列；资产质量也保持优秀，截至2026年三季度末，不良贷款率0.75%，长期处于A股上市银行第一梯队。</p><p>规模、质量、结构，常熟银行三个维度均表现出色。</p><p>2013年，党的十八届三中全会提出“发展普惠金融”；2015年末，首个国家级普惠金融发展规划印发；2023年，国务院印发《关于推进普惠金融高质量发展的实施意见》；“五篇大文章”里，普惠金融居其一。</p><p>而普惠业务难在“专业”。小额贷款的审批流程与大笔贷款几乎一样长，单笔成本相当，利息收入却微薄——这是“做小”在商业上天然的属性。</p><p>常熟银行把这件事做成了手艺。25年里，它始终坚守服务“三农两小”的市场定位，历经17年淬炼、4次迭代，打造出以“IPC技术本土化适配+信贷工厂标准化运营+移动平台线上化服务”为核心的“常银微金”模式，并复制推广到辖内机构和兴福村镇银行，破解小微金融效益、规模、风险难以平衡的难题，被称为A股市场最具特色的小微模式。用工业化流程对冲单笔成本，用标准化风控压住下沉风险——普惠金融的商业可持续，在这里被拆成了可复制的工序。</p><p>数据能看出颗粒度。2026年上半年末，常熟银行集团贷款户数60.03万户，户均45.58万元；100万元以下贷款户数占94.18%；个人经营性贷款余额占全部贷款的34.87%，而2016年上市时，这一数据为20.52%。十年过去，它没有向上做“大”，反而向下扎得更深。</p><p>下沉靠的是一张网格。在常熟本土，109个服务网点深度扎根本地市场；在江苏省内，7家分行与36家县域支行形成集约化、网格化经营格局；在全国，23家兴福村镇银行覆盖16个地市、41个县域、近9000个村。巅峰时期，常熟85%以上的农村贷款由常熟银行发放，被常熟市委、市政府称为稳农、富民无可替代的“稳定器”。这正是党的二十大报告“健全农村金融服务体系”在县域层面最具体的注脚。</p><p>25年里，管理层历经更迭，但核心高管均从基层历练成长、深耕小微领域多年，代代“薪火相传”确保了战略定力。2025年11月13日，1986年出生的陆鼎昌从信贷员获聘行长，成为当时A股上市银行最年轻的行长。最懂微贷的人走到最高位置，是“理念不变”最直白的注脚——中央金融工作会议要求的“政治过硬、能力过硬、作风过硬”，在县域银行就体现为队伍的专业性与连续性。</p><p>而支撑这套打法25年不走样的，除了战略定力，还有一套特殊的股权结构。</p><p>25年里，股东结构几经重塑，而且结构越来越稳定。</p><p>2001年改制时，股权结构为21家法人股东各出100万元，合计2100万元，占20.96%；2821名自然人出资7917万元，占79.04%——其中759人是原市联社社员。“社员”变成“股东”，产权第一次清晰；股权高度分散，没有控股股东。这与2003年改革方案“明晰产权关系”的要求同向，也为日后的治理格局定下底色。</p><p>此后多次增资扩股。最受关注的是2007年，交通银行以每股6.60元，总价3.8亿元认购5756万股，持股10%，成为第一大股东，也是首家参股农商行的国有大行。这次入股带来治理、科技、风控和品牌。</p><p>截至2026年三季度末，常熟银行的前十大股东以国有法人和长线资金为主（香港中央结算有限公司为代持机构），第一大股东仍为交通银行，持股9.01%，仍无控股股东。国有法人股东还包括常熟市投资控股集团、江苏江南商贸集团、江苏省广电有线信息网络股份有限公司、江苏金财投资；长线资金包括东吴人寿保险自有资金、全国社保基金一一零组合、全国社保基金四一三组合和利安人寿保险自有资金。社保与险资入场，意味着长期资本对这家银行经营模式与价值的确认。</p><p>这个结构的意义超出股权本身。国有法人提供稳定，长线资金提供耐心，两者都不追求控盘——治理的连续性不必依赖某一个大股东，经营决策也不必迁就短期考核。党的二十届三中全会也提出“完善金融机构定位和治理，健全服务实体经济的激励约束机制”，“十五五”规划建议要求金融机构“完善治理”。这道题的一半答案，常熟银行用25年作出了回答。</p><p>常熟银行的作为获得了股东的认可。2026年前三季度，国有股东加仓了常熟银行。根据常熟银行公告，常熟市投资控股集团于6月底7月初增持常熟银行1458.23万股，占总股本的0.4%，合计持股比例达到4.38%；江苏江南商贸集团6月增持常熟银行1712.86万股，占该行总股本的0.47%，合计持股3.84%。这两家公司分别为常熟银行的第二大股东和第三大股东。</p><p>常熟银行对股东的回报不吝啬。2016年常熟银行IPO募资9.51亿元，上市以来累计现金分红59.58亿元（截至2026年6月末），是募资额的6倍多。2026年11月13日，常熟银行派发2026年中期分红，A股每股现金红利0.13元（含税），合计4.74亿元。新“国九条”强调增强分红的稳定性、持续性和可预期性，这家县域银行用连续的现金分红，回应了资本市场“重回报”的政策取向。</p><p>“十五五”开局之年，坐标还在移动。中央要求“深入推进中小金融机构减量提质”，也要求做好“五篇大文章”。对县域银行来说，减量是行业命题，提质才是自己的命题。</p><p>常熟银行秉持“小微大义，让美好生生不息”的企业文化，始终将义庄“共济”精神融入客户服务和经营管理，把文化软实力转化为服务地方发展的硬支撑。大义不在口号里，而在264个精微网格、60万个贷款户、45万元的户均贷款里——在中国，这是金融与实体经济之间最短的一段距离。这条路，常熟银行会一直走下去。</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-qdy163128"><span class="m-cat">看市场</span><h2>拆解9家券商2027年度投资策略会：1个字高频出现！</h2><div class="m-meta">文 | 证券市场周刊 · 2026-11-27 · 来源：证券市场周刊官网</div><p>每到年底，各大券商的年度策略会都会成为投资者关注的重点。</p><p>2026年11月起，中信证券、华泰证券、中信建投、申万宏源等9家券商已召开或正在召开2027年度策略会；国信证券、德邦证券、国泰海通、天风证券、中金公司5家排在11月末末至12月中旬。中金公司虽然会还没开，但《2027年度展望》系列报告已先行发布，全球市场篇的主题是“行到转折处”。</p><figure><img src="assets/site/m/202611271795768229573371.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>本文梳理了券商年度策略会已披露的主题、高频词、核心观点、共识分歧与2027年预判。数据来自各家公开报道与策略会资料，截至2026年11月25日。</p><figure><img src="assets/site/m/202611271795768230387926.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><figure><img src="assets/site/m/202611271795768230912909.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>13家已披露的主题中，“新”出现7次，占54%；“守正”3 次、“势”3 次；“笃行/行稳”“稳”各2 次。</p><p>词频背后的共识是“防守中进攻”——“守正”“稳中求进”是防守，“向新”“聚势”是进攻。同时，多家把“识微”“笃行”写进主题，指向业绩的微观兑现。</p><p>值得注意的是，9家已开券商的判断没有一家系统性看空（华创年度观点尚未释放），但节奏、风格、行业三条线差异具体：有的把转机放在“将现”，有的要“等右侧”，有的把胜负手推到三季度。</p><figure><img src="assets/site/m/202611271795768230161173.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>那么，把9家压成一张对照表会发现：配置上有共识，真正的差异集中在时间——拐点早晚、大小盘何时切换、下半年由谁接棒。</p><figure><img src="assets/site/m/202611271795768231735369.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>综合中信建投的N形判断：年初的春季行情由政策预期与风险偏好驱动；二、三季度进入盈利下修与二次探底，三季度是胜负手；四季度起转向贴现率下行定价。下图为示意，不代表精确点位与幅度。</p><figure><img src="assets/site/m/202611271795768231910588.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>1. 底部判断趋同，配置答案收敛到“均衡”，剩下的分歧只有时间——拐点是“将现”还是“等右侧”，小盘什么时候接棒。</p><p>2. 共识是红利打底＋AI 应用＋出海＋内需修复；分歧是进攻端选 AI 应用、物理 AI，还是内需消费。</p><p>图表来源：本文图表都由AI软件（WorkBuddy）绘制生成；最末图为示意图，不构成投资建议。</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-qdy203406"><span class="m-cat">看市场</span><h2>重大利好！类“9·24”行情再现！创业板大涨11%之后，A股下周还有大行情？</h2><div class="m-meta">文 | 水岸 · 2026-11-27 · 来源：证券市场周刊官网</div><p>“当‘几乎找不到看多的人’的时候，或许离大反转已经不远了”。昨天的一个明确观点，开始在今天（11月27日）印证了，各大指数集体爆发，创业板大涨超10%……市场多头情绪拐点的信号已经越来越明确。</p><p>与此同时，算力、AI、半导体等硬科技“主力板块”大面积上涨，源杰科技、天孚通信、中际旭创、联讯仪器等龙头均强劲反弹。11月底的市场进入了一个新状态——指数、板块、个股联动大反弹。之前的九阳股份，现在的卡莱特、华胜天成等都开始“底部确立突破，右侧加速反转”。眼下，不“担心”指数，对个股“贪婪”的时候又到了。市场大涨背后，下一只会走出来的龙头是谁？</p><figure><img src="assets/site/m/202611271795782728280317.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>今天的大涨，其实在昨天尾盘的突然拉升中即已有了“征兆”，今天上午强势反攻，下午开盘的一瞬间，市场启动大行情的“小火苗”瞬间引爆。创业板大涨11.61%，科创板则大涨超14%。市场大反转背后，国常会会议释放的利好成为直接推手。</p><p>板块与个股齐爆发。存储芯片、华为算力、光刻机、CPO、PCB等均大涨超10%。源杰科技、华虹宏力、德科立、江丰电子、拓荆科技等齐刷刷“20cm”涨停。今天涨停股数量超过400只，是此前一个交易日的近6倍。</p><p>今天这样的行情，在“9.24”行情中曾连连出现，像创业板10%级别的上涨也只有在那个时候才多有出现（见表1）。</p><figure><img src="assets/site/m/202611271795782728795504.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>紧接着，就是大行情中的大牛股机会。大牛市中的牛股并不稀奇，过去的一年多，AI硬件中10倍、20倍的个股曾一度批量出现，那个时候，2倍、3倍涨幅的个股并不抢眼。但在最近，1倍涨幅的个股都会成为既稀缺又抢镜的一族。</p><p>8月25日，是一个比较特殊的节点，它既是一个行情的阶段低位拐点，也是很多后来走成大牛股的起涨点。8月25日至11月26日，九阳股份以4倍的涨幅居首，冰山冷热、襄阳轴承等均翻倍（见表2）。</p><figure><img src="assets/site/m/202611271795782728726246.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>11月27日，上述不少个股在市场整体大涨下出现分化，九阳股份一度涨超7%，但盘中一度下跌近10%。整体来看，它们领涨背后，既有板块或产业逻辑线加持，也有资金的概念化炒作。</p><p>冰山冷热，8月25日以来已大涨超2倍，其主营为工业制冷部件，资金对其热炒或与市场关注度较高的冰雪经济、液冷等有关，但其已多次发布异常波动或澄清公告。一边是不断提示风险，一边是资金“自顾自炒”，背后是“主力低位拉升，高位派筹”的戏码。冰山冷热11月20日的股东户数为131773户，相较于8月20日大增超150%。</p><p>小家电中的九阳股份，大涨400%背后，是资金在分歧中的角力，11月17日~11月19日，2个“地天板”，1个“天地板”已经说明了资金的高度投机。</p><p>无论冰山冷热还是九阳股份，这一类个股的机会不在主升启动之后，而是低位突破之时（见图1、图2）。</p><figure><img src="assets/site/m/202611271795782729999385.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><figure><img src="assets/site/m/202611271795782729496269.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>回看冰山冷热、九阳股份启动前的底部，其实都已出现了明显的主力进场形态、指标确立等信号，接下来的重点，不是它们还能不能涨，而是下一只“九阳股份”在哪里。11月27日市场爆发式大反攻下，有更多个股开始走低位突破形态。</p><p>无论逆市领涨的冰山冷热、九阳股份，还是连续超跌后大反弹的AI硬件、半导体等，都在验证一个市场逻辑——市场不缺机会，行情到极端处也许就会有转折，等一等总会有机会。</p><p>11月27日的市场鲜活上演了这一幕，“双创”与深证成指大幅领涨，上证指数小涨，可以看出风格与机会的再一次轮转——科技成长股重新成为资金的重点关注目标，银行、电力等红利股走向分化，这也说明了投资偏好的显著提升。</p><p>开头提及，算力、AI、半导体等硬科技重新回归，“主力选手”启动，更能带情绪，激活人气，华为算力、存储芯片、CPO、先进封装、光刻机等概念板块联动大反攻，接下来的持续性与强度将直接决定能不能从“点性”的启动，到“线性”的大反转。</p><p>从个股表现来看，AI硬科技正在走出多个梯队，低位涨停成为主基调。典型股卡莱特、神州数码（回补11月20日缺口）、深圳华强以及上述提及的源杰科技、华虹宏力等，由于涨停股数量过多，不再一一列举。一些个股在这之前即已启动，如卡莱特在11月17日~11月27日9天里已大涨112%（见图3），公司为国产算力芯片头部客户合作伙伴，有华为算力概念，公司股价上涨背后，与华为昇腾原生具身世界模型（CloudRobo WM1．2）发布带来的刺激有关。</p><figure><img src="assets/site/m/202611271795782729990208.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>把时间拉回到2年前，2024年的“9·24”行情还记忆犹新，2024年9月24日~10月8日，创业板6天即大涨66.63%，当时行情启动的背后是此前的连续超跌与利好政策的集中发力。</p><p>在今天最新的国常会会议中，多项“稳市场”的利好密集推出，如提出加力发挥“国家队”稳市作用，进一步优化中央汇金公司的类“平准基金”功能，提供充足流动性保障等。</p><p>眼下的市场与2024年已有诸多不同，但市场的内在逻辑与资本的逐利本性并没有改变。“11·27”行情之后，下周，A股还会有更大的行情吗？市场会给出答案。</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-qdy212025"><span class="m-cat">产业深度</span><h2>IPO披露前瞻 | 宜科股份：国产工业传感器龙头，盈利与现金流表现是核心看点</h2><div class="m-meta">文 | 证券市场周刊 · 2026-11-27 · 来源：证券市场周刊官网</div><p>天津宜科自动化股份有限公司成立于2003年10月，注册于天津市西青经济技术开发区。公司是全国领先的工业自动化感知与互联产品及数智物联解决方案提供商，行业分类为仪器仪表制造业，本次拟在深圳证券交易所创业板发行上市，公司实际控制人为张鑫，发行前直接和间接控制67.39%的表决权，控股股东为天津宜科信息系统工程有限公司。本次发行保荐人（主承销商）为国泰海通证券。</p><p>宜科股份是国内少数实现工业现场层全链路覆盖的厂商之一：以工业传感器、编码器实现现场感知，以I/O模块、连接系统实现现场连接、信号传输与控制，同时具备国家企业技术中心、首批国家级重点专精特新“小巨人”和国家级制造业单项冠军三项国家级资质，下图为其工业自动化解决方案产品体系：</p><figure><img src="assets/site/m/202611271795785575990893.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>核心产品方面，工业传感器涵盖光电、接近和测量三大类，掌握三角测距、ToF等多项智能测距技术，曾入选工信部传感器“一条龙”应用计划示范企业；编码器有光学与磁电两种技术方案，实现国产25位单圈分辨率伺服编码器技术攻关；公司传感器生产流程以机械组装、SMT贴片为基础，按光电、测量、接近类产品差异化调装标定。</p><figure><img src="assets/site/m/202611271795785576318165.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>工业自动化高端核心零部件领域长期由基恩士、欧姆龙等境外企业主导，主要产品竞争对手包括汇川技术、基恩士、欧姆龙、巴鲁夫、西克公司、多摩川、泰科电子等国内外厂商。</p><p>在收入占比最高的I/O系统对应的分布式I/O模块市场，招股书援引赛迪网数据（2025年度、中国工业自动化领域），宜科股份市占率10.15%，位居国产品牌第一，并首次超越外资品牌，其后为巴鲁夫（8.83%）、倍加福（5.30%）；但排名靠前的少数企业合计仅占三成左右份额，其余近七成由众多腰部及长尾厂商占据，市场集中度较低、碎片化特征明显。国际巨头通过PLC、HMI、驱动器、工程软件与I/O模块深度绑定形成生态锁定，国产厂商在核心信号链芯片、工业协议栈自主化深度及长期可靠性数据积累方面仍有差距。</p><figure><img src="assets/site/m/202611271795785576337080.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>说明2024年收入及净利润下降、2025年回升的具体驱动因素，2025年收入增长与下游锂电、半导体等行业景气度及订单变化的匹配性，结合期后业绩与在手订单分析业绩下滑风险及应对措施，核实经营业绩的可持续性。</p><p>重点关注：业绩波动原因及2025年回升的可持续性问题。</p><p>说明工业传感器、I/O系统平均售价报告期内持续下降及主营业务毛利率由46.77%降至36.84%的具体原因，量化分析降价、产品结构变化与原材料涨价对毛利率的影响，主要产品未来是否仍面临较大降价压力，与可比公司比较核实毛利率变动的合理性。</p><p>重点关注：单价与毛利率下滑因素及持续性风险问题。</p><p>王燕清家族曾通过无锡芯创间接控制公司5%以上股份，先导集团按关联方及比照关联方披露。说明与先导集团合作背景、报告期内交易金额大幅增长的原因，对比非关联同类交易说明定价公允性，核实是否存在通过客户输送利益或对发行人独立性的影响。</p><p>重点关注：关联客户交易增长的背景与定价公允性问题。</p><p>说明2025年末及2026年6月末应收款项余额大幅增长的原因及与收入增长的匹配性，主要客户信用期与期后回款情况，将高信用等级银行承兑汇票及供应链票据划分为应收款项融资并在背书或贴现时终止确认的依据，核实坏账准备计提的充分性。</p><p>重点关注：应收款项增长、票据终止确认及坏账计提问题。</p><p>报告期各期末存货跌价准备占余额比例约21%-26%，库存商品跌价比例一度接近50%。说明备货与在手订单的对应关系、存货库龄结构，可变现净值的确定依据及全额计提政策的执行，未验收项目合同履约成本的减值测试，核实跌价准备计提的充分性。</p><p>重点关注：存货库龄、跌价比例与计提充分性问题。</p><p>预计交易所将围绕业绩波动与毛利率下滑、关联客户交易、收入确认与应收款项及存货、经营现金流、募投项目实施、股份支付与新增股东入股、用工及房产合规等方向要求发行人说明并核查，同时关注第三方市场数据披露的准确性。</p><p>注：基于企业招股书及问询函历史资料库，由证券市场周刊IPO智研平台预判首轮潜在问询重点，内容仅供参考。</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-qdy213641"><span class="m-cat">公司动态</span><h2>第二十届“水晶球”投资圆桌即将启动，上市公司高质量发展成果发布</h2><div class="m-meta">文 | 证券市场周刊 · 2026-11-27 · 来源：证券市场周刊官网</div><p>由《证券市场周刊》主办的第二十届“水晶球”投资圆桌活动，将于2026年12月在北京举办。“水晶球”系列活动肇始于2007年，至今已走过二十届历程，是国内资本市场最具影响力的年度品牌活动之一。活动最初以券商分析师研究能力为切入点，后逐步扩展至上市公司、基金公司等多元主体，采用专家评委会打分与投资者投票相结合的方式，构建“专业判断+市场反馈”的双轨评价机制。</p><p>本届活动以“强化市值管理核心价值认知、推动企业经营理念转型”为主题定位，引导上市公司将市值管理根植于价值创造与股东权益之上，而非局限于股价层面的技术性维护。</p><p>围绕这一定位，本届活动系统梳理了上市公司高质量发展实践成果，涵盖以下十个方向：市值管理水晶球优秀公司、水晶球ESG实践优秀公司、水晶球优秀投资回报公司、水晶球最佳投资者关系公司、水晶球优秀新质生产力公司、水晶球最具成长力公司、年度优秀金融企业、年度优秀董秘、年度掌舵人、卓越品牌价值企业。参与范围限于中国内地及香港上市公司，剔除ST/*ST及近一年存在重大违规处罚的公司，依据公开财务报告、ESG报告及主动申报材料，依托《证券市场周刊》市值管理系统与ESG评价体系开展综合评定。经客观公正评定，共577家上市公司入选（同一企业获多项荣誉按一家计）。</p><p>十大方向之中，年度优秀董秘、年度掌舵人以个人为表彰对象，入选名单随文末总览发布；下文聚焦八个企业维度方向，逐一呈现入选企业的经营实践。</p><p>通览577家入选上市公司，三条主线贯穿始终。其一为“治理透明”——从ESG评级到信披时效，从董监高架构到气候情景分析，合规经营正由底线要求升格为竞争壁垒。其二为“股东回报”——分红、回购与资本配置约束，已由少数企业的自主举措，转变为入选企业的普遍实践，契合2024年新“国九条”推动上市公司提质增效的政策导向。其三为“创新驱动”——新质生产力、品牌价值、成长力三个维度共同印证：优质企业的增长动能正由从产能规模扩张，切换至技术密度与产业生态深耕。市值管理、投资者关系两个方向贯通治理、回报两大主线，年度优秀金融企业、年度掌舵人，则是对企业治理水平与经营综合能力的标杆表彰。三条主线交织汇聚，清晰呈现入选企业从打造产品口碑到构建资本市场信任的发展路径，亦构成本届活动向市场传递的核心参照体系。</p><p>整体而言，本届活动不以规模论英雄，而以“价值创造—股东回报—治理透明”作为统一评价标尺，为A股市场由融资型市场向投资型市场转型，提供可供参考对标的企业样本。</p><p>“市值管理水晶球优秀公司”旨在树立市值管理的核心价值标杆，倡导上市公司从规模导向迈向内在价值与市场价值的协同统一。通过表彰将战略规划、公司治理、投资者关系与价值创造深度融合的典范企业，引导市场准确把握市值管理的精髓，即通过提升经营质量、优化资本结构和有效沟通，实现公司价值的长期稳健增长，为全体股东带来可持续的丰厚回报。</p><p>参考标准：市值增长稳定性、估值合理性、股东综合回报。</p><p>本届“市值管理水晶球优秀公司”得主共有80家上市公司，包括中际旭创、亚翔集成、洛阳钼业、巨人网络、紫金矿业、永太科技、云铝股份、东信和平等公司。</p><p>以光模块龙头中际旭创为例，其市值管理走的是“业绩驱动重估、股本做减法、回报做加法”的路径。据Wind数据，公司总市值由2024年末的1384.75亿元提升至2025年末的6777.82亿元，全年市值增加5393.07亿元，增幅389.32%。其总市值在深市上市公司中高居第3位，排在宁德时代、比亚迪之后。</p><p>伴随着订单放量，中际旭创的基本面得到了快速成长。据2025年年报数据，公司报告期内实现营收382.40亿元，同比增长60.25%；归母净利润107.97亿元，同比增长108.78%；扣非后归母净利润107.10亿元,同比增长111.31%；经营现金流108.96亿元，同比增长244.31%；加权ROE为43.84%。截至2025年末，公司PE(TTM)估值升至79.27倍、PB(LF)估值升至26.12倍、PS(TTM)估值升至21.48倍。79倍PE估值看似很高，但其对应的却是净利润增长108.78%，经营现金流净额108.96亿元，现金含量超100%的兑现度。在投资人调研中，公司反复明确技术路线与出货节奏：1.6T三季度重点客户开始部署，未来几个季度出货持续增长，2026年—2027年其他客户才大规模部署；LPO/XPO/NPO等柜内光连接方案要到2027年应用。该预期在2026年获得市场资金高度认可，股价于2026年6月最高冲至1415.69元（前复权）。</p><p>2025年2月，公司发布变更回购股份用途公告，将回购专户中1646.5985万股变更用途为注销减资；4月29日又以54.00元/股向752名激励对象授予888万股第四期限制性股票，把核心团队紧紧绑定。公司2025年度的现金分红合计15.58亿元（中期＋年度预案），占归母净利润的14.43%。</p><p>管理层对股东回报也有明确表态。在2026年4月24日业绩说明会上，公司回应投资人提出的“提升股东回报”问题时称，公司已制订《未来三年（2026—2028）股东回报规划》。同时，公司还指出，1.6T产品已经在量产出货，且预计会保持每个季度出货量环比提升。管理层的表述，把市值管理从“事后分红”前移成“订单—回报”联动预期。</p><p>相比中际旭创市值管理走的是“业绩驱动重估、股本做减法、回报做加法”路径，有色金属龙头洛阳钼业的市值管理走的是资源股式重估路径：不靠新增低位回购托价，而是把已回购股份全部注销，增厚每股指标。</p><p>2025年2月6日，洛阳钼业发布《关于实施回购股份注销暨股份变动的公告》，注销回购专用证券账户中的9999.9964万股；7月16日发布的《关于实施回购股份注销暨股份变动的公告》披露，公司再次注销回购专用证券账户中的1.0493亿股。两次回购注销合计减少股本约2.05亿股，总股本由215.99亿股降至213.94亿股，直接抬升了公司每股收益分母质量。</p><p>据洛阳钼业2025年报披露，公司报告期内实现营收2066.84亿元，同比下降2.98%；归母净利润203.39亿元，同比增长50.30%；经营现金流208.43亿元。在公司的核心产品上，铜产量74.11万吨（+13.99%）、钴11.75万吨（全球第一）、铌1.03万吨创新高，铜业务毛利率升至55.16%，钴毛利率63.62%。第四季度，洛阳钼业单季实现归母净利润60.59亿元，产铜近20万吨，双双创下单季新高。</p><p>在业绩大幅增长的同时，公司积极给予股东回报：年内完成了2024年度分红10派2.55元（除权日2025年6月27日）；2025年度预案10派2.86元、派息总额61.19亿元、现金分红比例30.08%；同时董事会提议2026年中期分红每10股不少于0.95元，为公司史上首次中期分红安排。</p><p>除了上述两家公司，此次获“市值管理水晶球优秀公司”的亚翔集成2025年靠海外高毛利工程兑现利润，年内完成中期10派10元，年度预案再10派16.5元，分红比例达163.99%，以“高分红+业绩重估”稳住市值预期；巨人网络中期10派1.5元已实施，2025年全年现金分红合计6.43亿元，占归母净利36.67%，近三年分红加回购注销累计26.67亿元，用“中期分红+历史回购”托底回报；云铝股份年内中期10派3.2元已实施，2025年度累计分红24.24亿元，占归母净利约40%，近三年累计分红46.44亿元，绿电铝盈利支撑估值合理性。</p><p>整体上，上述公司把“市值管理”从概念拆成了三笔账，业绩驱动是分子，股本减法是分母，回报加法是兑现。它们不依赖短期催化，而以经营性现金流、回购注销与持续分红为底座，让市值贴合，而非脱离业绩增长曲线——重估可以很快，锚必须落在经营上。</p><p>“水晶球ESG实践优秀公司”旨在表彰将环境、社会及治理（ESG）理念深度融入战略规划与日常运营的领先上市公司，鼓励企业通过绿色转型、责任践行与治理提升，铸就更强韧的长期风险抵御能力与可持续增长动能，为市场提供可借鉴的实践范例，引导资本投向更具责任感与前瞻性的企业。</p><p>参考标准：ESG实践、财务绩效、自荐材料、公众投票、监管合规。</p><p>本届“水晶球ESG实践优秀公司”得主共有100家上市公司，包括美的集团、神州信息、中材科技、特变电工、江波龙、老板电器、比亚迪、中国石化、中信出版、兆易创新等公司。</p><p>以江波龙为例，其作为国产NAND模组龙头、深市创业板存储板块代表企业，拥有FORESEE、Zilia、Lexar三大品牌，企业级存储已导入头部互联网与服务器供应链。2026年4月28日,公司披露了《2025年度环境、社会与公司治理报告》，按深交所《可持续发展报告（试行）》指引并参考联合国SDGs编制；在治理环节，公司设置“董事会战略与ESG委员会—ESG管理委员会—ESG执行小组”三级架构，将气候治理、负责任供应链、数据安全纳入ESG闭环管理体系。在环境治理方面，公司推进温室气体核算与能源结构升级，元成苏州等子公司绿电占比显著提升，废弃物分类与资源化利用落地。在信息安全上，公司及6家子公司均通过ISO 27001认证。</p><p>良好的财务绩效为江波龙ESG提供了兑现底气。据2025年年报披露，公司实现营收227.66亿元，同比增长30.36%；归母净利润14.23亿元，同比增长185.41%；扣非归母净利润12.89亿元，同比增长674.08%；加权ROE为19.41%，较上年上升11.49个百分点；年度分红预案为10派3.5元。</p><p>在2025年深交所信息披露考核中，公司荣获A级，入选大湾区信披Top20；Wind ESG评级为AA级。公司董事会9人，含独董4人（占比超40%），设独立审计、薪酬、提名、战略委员会；发布《江波龙八大红线制度》，全年6场商业道德培训覆盖约1500人次，报告期无诚信廉洁违规、无不正当竞争诉讼，不可接受风险处置率100%，内控自评覆盖100%营收单位。</p><p>兆易创新是国内存储与MCU双轮驱动的头部芯片设计公司，其在2025年将可持续治理融入半导体Fabless经营模式的核心环节。截至目前，公司已连续第五年发布《环境、社会和公司治理报告》，首次按上交所《可持续发展报告（试行）》及港交所ESG守则编制，参考TCFD与GRI标准；治理方面，公司设立战略与可持续发展委员会—ESG领导小组—ESG工作小组三级架构，并把ESG绩效与董事及高管薪酬挂钩。环境方面，公司的可再生能源使用比例提升，固废处置受控率100%，原材料100%符合RoHS 2.0、产品100%符合REACH；社会方面，女性员工占比35.41%，人均培训19.39小时，公益投入785.70万元。</p><p>2025年年报披露，公司实现营收92.03亿元，同比增长25.12%；归母净利润16.48亿元，同比增长49.47%；扣非归母净利润14.69亿元，同比增长42.57%；经营现金流21.29亿元，毛利率40.22%，加权ROE为9.30%，资产负债率仅10.16%；年度分红预案为10派7.5元。显然，公司的回报节奏与ESG“长期主义”口径是对齐的。</p><p>在监管合规方面，据兆易创新公告和ESG报告，公司在2025年修订了《公司章程》《独立董事工作制度》等近20项制度，新制定《市值管理制度》；取消监事会，职权由董事会审计委员会行使，董事会增加职工代表董事；反商业贿赂培训覆盖率100%、完训率97.20%，出口管制专项合规培训3次，报告期无贪污、不正当竞争、内幕交易导致的诉讼或重大行政处罚；Ⅰ类核心供应商100%通过ISO 9001与ISO 14001认证，冲突矿产尽责调查、供应商绿色用能承诺等机制落地。</p><p>除了上述两家公司，美的集团以四层ESG管治架构为底座，标普全球2025年CSA问卷评分达62分，位列中国行业第一，并成功入选标普全球《可持续发展年鉴（中国版）2025》及《可持续发展年鉴2026》（全球版）；合肥洗衣机工厂通过ISO 14068-1碳中和认证，集团39家国家级绿色工厂、19家废弃物零填埋认证工厂，回收废旧家电505万台。</p><p>特变电工则在原战略委员会职能中增加可持续发展职责，编制首份气候行动报告，全年气候投入5.6亿元，实施节能技改项目87项，实现年节能量15.97万吨标准煤；18家国家级绿色工厂，自营风光电站超4GW，特高压环保GIS、天然酯变压器商业化落地。</p><p>神州信息以金融科技赋能减排，研发费用5.53亿元，技术人员占比超93%，反腐败培训覆盖率100%，客户满意度97.6%，供应商黑名单入库数量为零，合规风控与数据安全同步收紧。</p><p>总之，ESG在上述公司身上已越过“报告写作”阶段，进入治理架构与财务纪律并行的实操层。碳排放数据可核查、供应链标准可审计、董事会监督可追责——当ESG从附录变为正文，资本对“可持续”的定价才有了锚。</p><p>“水晶球优秀投资回报公司”旨在表彰高度注重股东回报、积极分享经营成果的优质上市公司。重点关注企业稳定且可持续的现金分红政策、股份回购举措以及长期投资回报表现，引导企业将股东利益置于战略核心位置，构建与投资者互利共赢的良性机制。通过树立典范，激励更多公司强化股东回报意识，共同提升A股市场的投资价值与吸引力。</p><p>参考标准：股东获利能力、利润分配与资本增值。</p><p>本届“水晶球优秀投资回报公司”得主共有80家上市公司，包括胜宏科技、鼎泰高科、浙江荣泰、斯瑞新材、新坐标、涛涛车业、工业富联、厦门钨业、药明康德、国电南自等公司。</p><p>以胜宏科技为例，公司是全球AI算力PCB（印制电路板）领域的龙头，尤其在AI服务器高阶HDI和高多层板细分市场占据全球第一梯队地位。胜宏科技的投资回报走的是“业绩爆发驱动资本增值、现金分红同步抬升”的路径。2025年年报披露，公司报告期内实现营业收入192.92亿元，同比增长79.77%；归母净利润43.12亿元，同比增长273.52%；扣非归母净利润43.04亿元，同比增长277.07%；经营活动现金流净额46.03亿元，同比增长238.85%；加权平均净资产收益率35.56%。</p><p>进一步观察可发现，胜宏科技单季利润在2024年一季度至2025年二季度，已经连续6个季度实现同环比增长。截至2026年二季度，公司单季利润已经连续10个季度实现同比增长。单季利润同环比的持续增长，直接驱动了公司股价在2025年的大涨。据Wind数据，胜宏科技股价2025年累计涨幅达586.02%，区间最高涨幅达724.4%，全年涨幅在A股中排名第五位。市值也由2024年底约363亿元扩张至2025年末的约2581亿元。</p><p>在现金分红方面，胜宏科技2025年度预案以扣除回购账户后的8.70亿股为基数，每10股派现20元（含税），合计派发17.40亿元，占当年归母净利润的40.36%，为上市以来第11次派现，单次派现额与派息率均创历史高位。对比2024年度10派3.0033元、2023年度10派1.9元，分红绝对值呈台阶式跃升；最近三个会计年度累计现金分红21.61亿元，超过三年平均净利润的30%。</p><p>而浙江荣泰走的是“业绩稳增打底、机器人预期推升市值、分红转增同步跟进”的路径。浙江荣泰是一家专业从事云母复合材料及精密结构件研发、生产和销售的高新技术企业，主要产品包括新能源汽车热失控防护绝缘件、小家电阻燃绝缘件、电缆阻燃绝缘带等云母复合材料产品，以及电机、直线驱动执行器、传动组件等精密结构件产品。年报披露，公司2025年实现营业收入13.76亿元，同比增长21.24%；归母净利润2.78亿元，同比增长20.90%；扣非归母净利润2.55亿元，同比增长18.80%；经营活动现金流净额2.79亿元，同比增长33.18%；加权平均净资产收益率14.41%，较上年提升1.19个百分点。在浙江荣泰主业中，新能源贡献收入10.64亿元，占比77.34%。</p><p>据Wind数据，按前复权口径，浙江荣泰股价从2024年末的17.10元升至2025年末88.74元，区间涨幅419%；总市值由期初81.44亿元扩张至期末的420.74亿元，增加了339.3亿元，增幅约416.63%。公司的这一轮价值重估，除了自己的新能源主业发力外，还叠加了2025年4月收购上海狄兹精密51%股权、2025年5月设立机器人子公司带来的精密结构件第二曲线预期，以及年内启动H股筹备（2026年1月正式递表港交所）的资本动作。</p><p>在股东回报方面，浙江荣泰2025年度预案以扣除回购专户后总股本为基数，每10股派现2.3元（含税）、每10股资本公积转增3股，预计派现8365.70万元，占当年归母净利润的30.05%，股权登记日2026年5月14日，除权日5月15日；此前2024年度已实施10派1.95元（2025年6月17日除权），连续两年现金分红比例站上三成，转增则把股本从3.64亿股扩至4.73亿股，兼顾现金落袋与股本弹性。</p><p>除了上述公司，同获“水晶球优秀投资回报公司”的鼎泰高科、斯瑞新材、新坐标、涛涛车业等也在投资回报方面有亮眼表现。比如在利润分配方面，新坐标年度预案10派7.5元转4.5股，分红率65.94%，年内已实施多轮派现；涛涛车业年度10派15元，全年含中期合计派现比例约40%；鼎泰高科年度10派5元，年内另有10派4元中期分红；斯瑞新材年度10派0.4元，含中期全年派现比例约41.97%。当然，资本增值更为可观，按前复权行情，鼎泰高科2025年涨557.68%、斯瑞新材涨339.23%、新坐标涨301.35%、涛涛车业涨280.21%，四家均录得三倍以上涨幅，账面增值远大于现金分红。</p><p>显然，回报不是股价的短期弹性，而是分红厚度、回购力度与资本增值的复合函数。获“水晶球优秀投资回报公司”的80家公司共同特征是：把“股东利益”写进资本配置决策而非年报致辞，用真金白银的分配纪律替代市值管理的修辞。</p><figure><img src="assets/site/m/202611271795786544619211.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>“水晶球最佳投资者关系公司”旨在表彰在投资者沟通与管理方面表现卓越的上市公司。鼓励企业建立透明、高效、双向互动的投资者关系机制，通过及时而准确的信息披露、多元畅通的沟通渠道和有效的危机管理，有效消弭信息壁垒，增强市场信任，提升公司治理形象。</p><p>参考标准：市场认可度、估值溢价、信息透明度。</p><p>本届“水晶球最佳投资者关系公司”得主共有100家上市公司，包括大族激光、宁波银行、中科曙光、牧原股份、潍柴动力、中信重工、九号公司-WD等。</p><p>宁波银行是A股城商行龙头，是全国20家系统重要性银行之一，目前在北京、上海、深圳、杭州、南京、苏州、无锡、温州等地设有16家分行，开设永赢基金、永赢金租、宁银理财、宁银消金4家子公司。公司以服务地方经济为主，业务范围涵盖存款、贷款、结算、投资等多个领域。与国有大型商业银行相比，宁波银行更注重灵活性和市场响应速度，在区域性金融市场上具有较强的竞争力。</p><p>在投资者关系方面，公司主要体现在机构覆盖广度、估值沟通定力与披露纪律三条线同步收紧。据公司公告，公司投关团队全年组织年度大型业绩网络说明会1次、线上路演与现场接待证券分析师及各类投资者调研40余批次，覆盖国内外主流基金、券商、保险、QFII，累计覆盖人次超千次；2025年9月16日，公司单日接待QFII与海外机构15家；12月2日电话会议接待了JP摩根资管、恒生投资、Marshall Wace等7家机构调研；12月9日，总部接待了平安资管、富国基金、华泰柏瑞、华安基金4家机构调研。</p><p>据Wind数据，宁波银行2025年末总市值达1854.95亿元、PE(TTM)为6.43倍、PB(LF)为0.86倍，PB五年分位30.5%、PE五年分位31.3%，股息率(TTM)4.27%、十年分位99.86%；前复权股价全年上涨21.72%，振幅37.71%。中信建投、长江证券、东兴证券等机构研报将公司成长逻辑归纳为“顺周期修复+不良生成率企稳+中收高增30.7%”，而公司则在调研中反复强调内源性资本为主、再融资审慎，不把估值修复说成短期催化。</p><p>在信息透明度方面，宁波银行连续17年获深交所信息披露考核A级，为全市场仅6家“信披常青树”之一；董秘连续四年获中国上市公司协会“5A”评级，2025年组织40余场专业交流，官网、官微、视频号同时发布行业解读，形成“主流平台+多元渠道”分发格局。现金分红方面，公司在2025年还首次实施中期分红（10派3元、派现19.81亿元），2025年合计10派12元，派现79.24亿元，占归母净利润的27.02%。</p><p>同样在投资人关系上有着杰出表现的还有牧原股份，其作为国内生猪自繁自养龙头，2025年通过半年报交流会、三季报交流会、特定对象调研等多层次渠道与投资人保持着高频率沟通：8月20日半年报交流会上，公司接待了易方达、泰康资产、高毅资产、富国基金等347位投资人；10月30日三季报交流会，公司再次接待易方达、高毅、南方基金、GIC、泰康资产等271位投资人调研；5月29日召开的路演会中，公司接待了中信证券、华夏、银华、泰康、交银施罗德、贝莱德等49位投资人。公司问答记录逐条挂网，把成本变化（4月12.4元/kg→9月11.6元/kg→10月11.3元/kg）、能繁母猪调减至330.5万头、屠宰产能利用率88%等硬指标直接摆放到桌面上。这种“谁来、问什么、答什么”全留痕的做法，让机构对公司在周期底部的真实卡位有了可核对的参照。</p><p>2025年末，牧原股份的总市值升至2763.07亿元，相比2024年末增长了663.18亿元；PE(TTM)估值为12.46倍。长江证券在研报中指出，公司PB处于历史1.59%分位的底部区域；华鑫证券、东兴证券、广发证券等则维持公司“买入/强烈推荐”评级，逻辑落在“完全成本较年初降1.5元/kg—2元/kg、屠宰首次年度盈利、H股推进国际化”三条线上。</p><p>在信息透明度方面，牧原股份制定《市值管理制度》，系统化、常态化推进市值管理；2025年内两次权益分派合计80.85亿元，叠加约20亿元回购用于员工持股。负债总额较年初下降了171亿元，资产负债率降至54.15%，H股上市推动披露与国际标准接轨。公司的每次调研都注明“未出现未公开重大信息泄露”，此外，重大事项有决议，每笔分派有公告。</p><p>此外，在“水晶球最佳投资者关系公司”的公司中，大族激光全年通过特定对象调研、分析师会议、电话会与现场参观等多通道接待中金公司、摩根士丹利、高盛、富国基金等境内外机构，在2025年7月单月即集中对接十余家买方与卖方机构，围绕AI算力PCB设备、扣非归母净利润修复等核心关切逐条回应，把“增收不增利”的口径差异讲在前面。中科曙光全年召开投资者说明会6次、回复上证e互动140条，在12月终止重组当日专门开说明会回应市值稳定与中期分红，信息披露获上交所A级等。潍柴动力延续一年两次分红节奏，2025年现金分红含回购71亿元，占归母净利65%，中报交流会、年度说明会均提前征集问题，深交所信披连续9年A级。</p><p>从上述公司来看，投资者关系的本质不是路演频次，而是信息对称。从年报挂网时效到调研纪要的完整度，从业绩说明会的问答质量到突发舆情的回应速度，这100家公司把“沟通”从公关动作升级为治理机制的一部分。</p><figure><img src="assets/site/m/202611271795786544807387.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>“水晶球优秀新质生产力公司”表彰将创新成果转化为实际生产力、引领产业升级、为国家现代化产业体系建设注入强劲动能的标杆企业。倡导企业依托关键技术突破、持续研发投入、数字化智能化转型与未来产业战略布局，加速新质生产力的培育与壮大，构筑持久而强劲的核心竞争力。</p><p>参考标准：创新投入转化、技术驱动成长、资产轻量化。</p><p>本届“水晶球优秀新质生产力公司”得主共有80家上市公司，包括豪恩汽电、阳光诺和、荣昌生物、科捷智能、拓荆科技、硕贝德、张江高科、柳钢股份、远望谷、三六零等公司。</p><p>以豪恩汽电为例，作为国内智能驾驶感知系统领域的龙头公司，2025年上半年以27.3%的份额位居本土超声波雷达供应商榜首。公司在新质生产力方面获得的成绩，是其把汽车智驾感知的老底子往机器人、低空经济两条新赛道平移，再用高研发强度把技术兑现成定点与量产。2025年年报披露，公司实现营收17.88亿元，同比增长26.26%；核心产品汽车智能驾驶感知系统贡献17.80亿元，占比99.57%，同比增长26.46%。</p><p>据公司公告，在创新投入方面，2025年累计研发投入2.18亿元，占营收12.21%；研发人员从424人扩充到546人，占员工总人数的33.77%；资本化率为7.69%，绝大部分直接费用进入当期损益。转化结果体现在：二代AK2超声波传感器、ADAS摄像头系列、5R5V12U行泊域控部分已规模量产。公司在2025年9月发布公告称，已收到某全球汽车品牌ADAS摄像感知系统和AK2雷达产品定点信，该定点信显示，项目生命周期为5年，预估生命周期内总营业额约24.77亿元，预计2026年4月开始量产。2025年年报则披露了公司新兴业务的成就，其中在机器人领域，公司已成功推出机器人感知产品并实现量产交付；低空经济领域，已获得国内领先低空飞行器企业的项目定点，相关产品将于2026年实现规模化量产交付。</p><p>高研发投入驱动成长的线索更清楚。智驾主线从L2+向L3演进，激光雷达、热成像补安全冗余；域控从低算力向高算力转变；机器人环节借汽车同源传感器切入，与智元合作Genie02底盘超声波、与英伟达Jetson Thor/Orin全系洽谈大脑域控（尚在开发，未形成收入）。截至2025年12月31日，公司拥有软件著作权198项，各类国内专利321项，其中发明专利62项，实用新型专利158项，外观设计专利101项。</p><p>荣昌生物是专注于抗体药物偶联物（ADC）、抗体融合蛋白、单抗及双抗等治疗性抗体药物领域的创新型生物制药企业，是中国创新药领域的领军企业。公司的新质生产力赋能，落在创新药“高投入—高转化—轻外包”的闭环上。2025年年报披露，公司实现营收32.51亿元，同比增长89.36%；归母净利润7.10亿元，成功扭亏。业绩扭亏的核心驱动是泰它西普、维迪西妥单抗国内销量放量，叠加泰它西普、维迪西妥单抗、RC28、RC148四大核心管线的全球独家授权兑现收入。</p><p>在创新投入转化方面，公司2025年研发费用12.19亿元，同比下降20.85%，占营收比例从89.69%降至37.49%，研发人员由926人降至864人，但新增发明专利申请96项，获授权29项，累计申请发明专利682项。研发费用下降与海外临床转由合作方承担直接相关，投入转化效率明显抬升。公司在年报中也对报告期内研发费用下降给出了解释：“主要是由于研发管线优化及技术授权导致相关研发费用减少。”</p><p>对于荣昌生物来说，新质生产力赋能主要靠五大平台支撑，包括抗体融合蛋白、ADC、双抗、双抗ADC、PR-ADC载荷回收。维迪西妥单抗作为国内首款原创ADC，胃癌、尿路上皮癌、HER2阳性乳腺癌三大适应症同步铺开，2025年销量30.19万支，增长27.31%；泰它西普全球首款BLyS/APRIL双靶点，自免三适应证获批，销量225.50万支，增长47.92%，眼肌型重症肌无力、IgA肾病等Ⅲ期接力。后续RC278（CDCP1 ADC）进Ⅰ期、RC288（PSMA/B7H3双抗ADC）备IND，管线呈梯队结构，而非依赖单一爆款。</p><p>荣昌生物资产轻量化体现在“不自建全球销售团队”，海外收入通过技术授权获取。2025年末，公司总资产72.48亿元，固定资产22.83亿元，较上年降7.1%，在建工程6.47亿元，占比上升3.77个百分点，无形资产仅3799.5万元；有息负债22.02亿元，较三季度末21.58亿元略升，但较年初27.29亿元有所下降，经营现金流转正至0.53亿元。</p><p>此外，科捷智能、硕贝德等公司也分别以“场景智能化、设备国产化、终端AI化”路径，把新质生产力落到可验证的订单与产线里。</p><p>其中，科捷智能全年新签订单32.07亿元，同比增加66.16%；在全球化业务布局持续深化下，境外收入同比增长256.49%；报告期内及期后，公司持续加码物流领域人形机器人赛道，继2025年12月与星动纪元签署战略合作协议后，2026年4月，公司联合顺丰通过其旗下投资平台新元报科技完成对星动纪元新一轮投资。</p><p>上述案例表明，新质生产力的衡量标尺不是研发投入的绝对值，而是技术转化为收入的速度——高研发强度要有定点与订单承接，管线突破要有授权兑现，最终落在可验证的报表上。对这批公司而言，技术诀窍与体系化能力正在替代产能扩张，成为新一轮增长的起点。</p><figure><img src="assets/site/m/202611271795786544700511.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>“水晶球最具成长力公司”旨在表彰业务拓展与业绩增长上彰显卓越潜能与持续动能的上市公司。重点关注企业的营收与利润增长率、市场份额的提升、新业务的孵化与成长，以及核心竞争壁垒的构建，倡导企业凭借前瞻的战略布局与高效的执行能力，开辟高质量、可持续的发展路径，为投资者创造长期、丰厚的价值回报。</p><p>本届“水晶球最具成长力公司”得主共有80家上市公司，包括回盛生物、赤峰黄金、世纪华通、三生国健、科创新源、智光电气、杰普特、光库科技、博杰股份等公司。</p><p>以赤峰黄金为例，其2025年的杰出业绩表现不是靠单一产能翻番造就的，而是“金价高位、H股募资、境内技改”三方面合力的结果。2025年，公司实现营收126.39亿元，同比增长40.03%；归母净利润30.82亿元，同比增长74.70%；总资产249.81亿元，较年初增长22.89%；净资产134.15亿元，增长69.45%。2025年3月10日，公司的H股在港交所主板挂牌，募资净额约31亿港元。公司境内子公司五龙矿业全系列生产线正式投产，吉隆矿业6万吨/年地下开采7月拿证，华泰矿业、锦泰矿业、瀚丰矿业按节点推进，为公司2028年—2030年产量跃升打下基础。</p><p>据财报披露，2025年全年矿产金产量14.51吨，同比微降4.27%，但矿产金收入113.39亿元，同比增长42.12%；毛利率提升至58.51%，增长了11.55个百分点。也就是说，营收增长四成、利润增长七成，原因并非产量放量，而主要来自金价红利与售价提升兑现。</p><p>成长质量的成色落在负债表和现金流上，赤峰黄金经营现金流净额55.56亿元，同比增长69.97%，相比34.47亿元的净利润，净利润现金含量161.15%；资产负债率由年初47.25%降至33.91%，下降13.34个百分点；有息负债余额8.78亿元，较年初下降67.45%；流动比率2.75，速动比率2.03。</p><p>与赤峰黄金依靠“金价上涨、H股募资、境内技改”获得业绩大幅增长不同的是，三生国健2025年业绩的大幅增长是“授权首付款撬动报表、自免管线接棒”的共同结果。作为中国第一批专注抗体药物的创新型生物医药企业，公司拥有抗体药物国家工程研究中心，核心能力覆盖药物发现、临床、产业化全链条。</p><p>据Wind数据，三生国健2025年实现营业收入41.99亿元，同比增长251.81%；总资产89.57亿元，同比增长50.16%；归母净资产84.53亿元，同比增长51.82%；收入结构里授权许可贡献31.13亿元，占比74.14%。其中与辉瑞就SSGJ-707（PD-1/VEGF双特异性抗体）达成全球独家授权，报告期确认首付款等约28亿元；境外收入28.45亿元，占比67.75%，跻身全球授权交易（BD）的谈判桌。</p><p>三生国健利润增速要高过营收增速，其2025年归母净利润28.99亿元，同比增长311.49%；扣非归母净利润27.66亿元，同比增长1024.98%；加权ROE 41.32%；销售毛利率92.07%、净利率68.87%；第四季度单季收入30.83亿元，归母净利润25.00亿元，几乎全部由SSGJ-707首付款落地驱动。</p><p>三生国健其他主要财务指标表现同样出色：经营活动现金流净额30.43亿元，同比增长982.56%，净利润现金含量104.97%，销售现金比率72.48%；资产负债率仅6.06%、速动比率13.35、流动比率13.94，现金及理财储备61.1亿元；研发投入5.48亿元，占营收13.06%，研发人员331人，占比32.71%，22个自免项目在研，608项目（抗IL-17A人源化单抗）2026年2月获批、SSGJ-611/613新药上市申请（NDA）获得国家药品监督管理局受理。</p><p>除了上述两家公司，杰普特、光库科技、博杰股份等公司也呈现出“增收更增利、利润弹性远大于收入弹性”的共同特征。</p><p>其中，杰普特2025年实现营收20.74亿元，同比增长42.66%，归母净利润2.79亿元，同比增长110.11%，经营现金流净额6.04亿元，同比增长669.04%；激光器收入10.13亿元受益于动力电池扩产与消费级雕刻机批量订单，激光/光学智能装备7.30亿元切入M9覆铜板微孔与MLCC分选，光纤器件随FAU/MPO放量，成为第二增长曲线。</p><p>光库科技实现营收14.74亿元，同比增长47.56%，归母净利1.77亿元，同比增长163.76%，扣非净利润同比增长190.11%；光通讯器件收入7.86亿元，同比翻倍，占比升至53.34%。</p><p>博杰股份营收18.36亿元，同比增长48.92%，归母净利润1.46亿元，同比增长557.51%，扣非净利润同比增长1007.58%，经营现金流转正至8481万元；工业自动化设备收入15.32亿元，受AI服务器测试、算力硬件检测及新能源需求复苏拉动。</p><p>三家公司成长路径不同，杰普特靠场景复用、光库靠赛道切换+并购、博杰靠周期反转+AI检测，但他们有着共同点，即均把研发沉淀转化为当年利润，印证高质量成长不靠加杠杆，而靠主业兑现。这一点，同样也是其他77家公司的共同特征。</p><p>整体上，“水晶球最具成长力公司”的筛选逻辑绕开了“基数低、增速高”的陷阱，聚焦规模与盈利同步扩张、资产负债表同步修复的公司。真正的成长不是某一年业绩的脉冲，而是连续三个财年经营质量的可验证抬升。</p><figure><img src="assets/site/m/202611271795786544327677.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>“年度优秀金融企业”表彰在服务实体经济、防控金融风险、推进数字化转型及履行社会责任方面成就突出的银行、证券、保险等金融机构。鼓励金融企业坚守主业，通过金融创新和审慎经营赋能产业发展、维护金融稳定，成为助推经济稳健前行和国家中长期战略实现的可靠基石与中流砥柱。</p><p>参考标准：服务实体经济、资产质量与风险抵御、资本充足与审慎经营、股东回报、数字化转型与社会责任。</p><p>本届“年度优秀金融企业”得主共有30家上市公司，包括中国平安、工商银行、浦发银行、重庆银行、广发证券、中信建投、华泰证券、永安期货等公司。</p><p>作为全球领先的保险集团、总资产突破13万亿元的行业龙头，中国平安此次获“年度优秀金融企业”，不是靠单项指标冒尖，而是在“综合金融+医疗养老”战略下，多个维度均表现出色：实体投放做厚资产、偿付与资本做实底线、分红做实回报、科技与ESG沉淀长周期信用资产。</p><p>据中国平安2025年度可持续发展报告,在服务实体经济方面，截至2025年末，集团累计投入超10.88万亿元支持实体经济，为全国超2100个重点工程及132个国家和地区的3400多个海外项目护航；平安产险为近293万小微企业提供全险种风险保障；平安银行普惠型小微企业贷款客户90.94万户，普惠型小微贷款余额约4845亿元；报告期末，平安产险已为全国超2100个重点工程提供近5万亿元风险保障，并为132个“一带一路”沿线国家和地区的公共设施建设提供超1.8万亿元风险保障。</p><p>资产质量与风险抵御方面，据2025年年报数据，集团偿付能力充足率193%，寿险176%、产险217%，均显著高于监管线；产险综合成本率96.8%，相比2024年同期数据优化了1.5个百分点；车险综合成本率为95.8%；平安银行2025年末不良贷款率1.05%，较上年末下降0.01个百分点；不良贷款生成率同比下降0.17个百分点；拨备覆盖率220.88%，持续保持在良好水平。</p><p>资本充足与审慎经营方面，中国平安2025年归属于母公司股东的权益首破万亿元达10004.19亿元，较2025年初增长了7.73%；归母营运利润1344.15亿元，同比增长10.3%；扣非后归母净利润1437.73亿元,同比增长22.5%；综合投资收益率6.3%，近5年最高；全年股息每股2.70元，同比增长5.9%；现金分红总额488.91亿元，连续14年上涨，近10年现金分红总额约3760亿元。</p><p>此外，中国平安将领先的科技能力广泛应用于金融主业，围绕主业转型升级需求，运用科技赋能金融业务，赋能多种行业场景。据ESG报告披露，集团2025年AI座席年服务量17.02亿次，覆盖80%客服总量，反欺诈智能化理赔拦截减损105.1亿元，94%的寿险保单秒级核保。平安还积极践行绿色投资，持续扩大对低碳技术或企业的投资，支持社会低碳转型。截至报告期末，平安保险资金绿色投资规模达5301亿元。</p><p>工商银行靠的是国有大行“主力军+压舱石”的体量打法：不追高弹性，追的是信贷总量、资本厚度与分红纪律的三重稳态。作为连续13年位居全球银行1000强榜首、连续10年全球最具价值银行品牌榜首的机构，工商银行2025年末资产总额53.48万亿元，净利润3707.66亿元。</p><p>在服务实体经济环节，工商银行把“五篇大文章”做成规模领先而非概念先行。据其2025年年报披露，全年新增信贷投放与债券投资4.8万亿元，创历史新高，制造业贷款余额5.24万亿元，科技贷款6万亿元，绿色贷款超6.7万亿元、总量居同业第一，普惠型小微企业贷款余额3.6万亿元，涉农贷款余额突破5万亿元；管理各类养老金规模超5.9万亿元，个人养老金累计开户数和缴存额居同业第一。</p><p>在资产质量与风险抵御方面，工商银行不良率为1.31%，较年初降3个基点，连续五年下行；拨备覆盖率213.60%，保持较高水平。资本充足与审慎经营是工商银行最硬的底牌。工商银行2025年末的资本充足率18.76%、一级14.94%、核心一级13.57%，杠杆率7.51%，均满足监管要求。</p><p>工商银行股东回报走的是“高分红+一年两派”路线。2025年，工商银行中期派现503.96亿元，年末派现601.97亿元，全年现金分红高达1105.93亿元。上市以来，工行累计现金分红1.69万亿元，分红率连续多年30%以上。</p><p>据2025年度可持续发展报告披露，工商银行在同业中唯一通过数字化转型能力（FDMM）最高等级认证，并建成千亿参数金融大模型“工银智涌”。截至2025年末，工商银行数字经济核心产业贷款余额超1万亿元，个人手机银行月活客户数保持市场领先。围绕算力、算法、数据、范式、安全五大核心要素强化AI能力，推动AI应用提质扩面上量，已建设人工智能应用场景超2000个，全年AI累计承担工作量超5万人年。推进生物识别生成式AI攻击防御体系建设，AI人脸防护盾已覆盖手机银行登录、对公开户、信用卡面签等百余个业务场景，有效防范图片伪造、语音克隆等攻击，保障业务安全。</p><p>当然，其他“年度优秀金融企业”得主也有着不一样的亮点，比如浦发银行以“控新降旧”压降风险，不良率1.26%，较上年降0.10个百分点，为近11年最低，拨备覆盖率200.72%，创近10年最优；完成498.37亿元可转债转股，制造业中长期贷款3599.26亿元，增长12.86%，跨境人民币收付1.61万亿元。</p><p>金融机构的品牌价值，不在广告投放里，而在偿付能力充足率、拨备覆盖率和分红公告里。这30家机构的共同点，正是在让利实体与防控风险的双重约束下，同时守住了资本、质量与回报三条线——这也正是“年度优秀金融企业”的衡量标尺。</p><figure><img src="assets/site/m/202611271795786545402088.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>“卓越品牌价值企业”表彰将品牌建设、投资者信任构建与可持续发展理念深度融合于企业战略的上市公司。鼓励企业通过提升信息披露透明度、强化投资者沟通、践行ESG理念与社会责任，铸就更具韧性、更受信任的市场形象与长期品牌价值，为市场提供可借鉴的品牌建设实践范例。</p><p>参考标准：品牌认知与美誉度、信息披露透明度、投资者信任构建、ESG与社会责任、公众投票。</p><p>本届“卓越品牌价值企业”得主共有55家上市公司，包括比亚迪、海尔智家、小米集团-W、京东集团-SW、汤臣倍健、迈瑞医疗、宇通客车、中联重科、东方盛虹、五粮液、张裕A等公司。</p><p>以比亚迪为例，公司2025年的品牌价值推进，是把技术兑现、全球交付、治理披露与可持续责任四条线拧在一起。作为全球新能源汽车销量冠军、中国汽车市场车企与品牌“三冠王”并首次跻身全球车企集团销量前五，其行业地位广获认可。</p><p>在品牌认知与美誉度这一环节，比亚迪靠“高端化”与“出海”双轮抬升。2025年，腾势、仰望、方程豹三大品牌全年合计销量39.7万辆，同比增长109%。仰望U9X跑出全球汽车极速与圈速双第一，腾势N9三破高速避让世界纪录，方程豹销量同比增长316%；整车出口首破百万辆（105万辆）,同比增长1.4倍，业务覆盖119个国家和地区，在泰国、新加坡、巴西等多国新能源销量登顶，欧洲新车注册量同比增长268.6%。产品质量表现上，公司连续三年客户满意度98%以上，超10款车型获NCAP五星/五星+评级，把“技术普惠+安全兜底”做成口碑锚点。</p><p>信息披露透明度上，比亚迪按深交所、港交所及ISSB准则披露2025年可持续发展报告，首次系统开展气候情景分析与双重重要性评估，参与财政部气候披露试点、深度开展TCFD评估；董事会下设战略及可持续发展委员会—ESG管理委员会—ESG可持续发展部—事业部四级架构，首席可持续发展官（CSO）归口管理，年报与ESG报告同步挂网，口径可逐项核对。</p><p>投资者信任构建靠真金白银与长线资金背书。2025年3月，公司完成56亿美元闪电配售，全球顶级长线投资者、主权基金及中东战略投资人参与；年度分红预案为10派3.58元，派现约32.64亿元对应净利326.19亿元，现金储备1678亿元，经营现金流591.36亿元，把“长期价值创造”落到分红与现金厚度上。</p><p>ESG与社会责任是品牌价值的底层支撑。比亚迪的MSCI ESG评级升至AA级、标普ESG评分60分位列中国车企第一梯队；全年清洁电力72.9亿千瓦时居中国车企第一，3个园区入选首批国家级零碳园区，环保投入20.4亿元，排放100%合规；国内纳税533亿元，捐赠1.57亿元，30亿元教育慈善基金覆盖127所高校，激励超6000名学生；商业道德违规事件零起，廉洁培训覆盖率100%。显然，比亚迪把品牌资产从产品口碑延伸到治理信用。</p><p>小米集团2025年的品牌价值建设，落点与比亚迪的“制造+出海+零碳园区”路径明显不同——它走的是“生态黏性+高端破圈+AI叙事”的软硬一体路线。作为智能手机出货连续第五年位居全球前三（份额13.3%）、AIoT连接设备10.79亿台的消费电子龙头，小米把品牌从“性价比手机”重定义为“人车家全生态入口”。</p><p>品牌认知与美誉度这一环节，小米不靠出口量提升知名度，而是靠“价位段上移+汽车破圈”。2025年，小米3000元以上价位段的销量份额升至27.1%，同比提升3.8个百分点，创历史新高。其中4000元—6000元价位段市占率为17.3%，6000元—10000元价位段市占率为4.5%。汽车方面，小米全年交付41.10万辆（同比增长200.4%），SU7居20万元以上轿车销量第一、YU7连续7个月居中大型SUV销量第一，汽车均价约25万元。整体上，小米把“手机高端化”和“汽车高端化”做成了同一套品牌语言。</p><p>信息披露透明度上，小米按港交所规则披露年报及连续第八份ESG报告，参照ISSB与港交所ESG守则；2025年CDP气候与水安全问卷均获管理级（B），2026年3月连续第三年获EcoVadis金牌（81分，历史最好，对应2025年度）。</p><p>在研发投入方面，小米2025年全年研发投入331亿元，同比增长37.8%，研发人员25457人。过去五年，小米累计研发投入1055亿元，并宣布2026年—2030年再投入超过2000亿元。在回购方面，年内回购约63亿港元，现金储备2326亿元人民币，把“长期主义”落到投入节奏而非派息率上。</p><p>在ESG与社会责任层面，小米的抓手是绿电采购+工厂光伏+供应链金牌：2025年采购绿电超4000万度（交易量同比增超10倍），小米汽车工厂光伏用电超1300万度，年减碳近万吨；EcoVadis金牌、CDP双B构成第三方背书。</p><p>同样，迈瑞医疗以高端出海重塑品牌，国际业务收入176.50亿元，占比升至53%，欧洲再增17%，新兴业务近30%，超高端超声Resona A20北美首发，覆盖全球前100医院中的87家。宇通客车把“绿色全球化”做成品牌标签，品牌价值首破千亿元，连续22年入选《中国500最具价值品牌》，海外收入211.08亿元首超国内，累计出口客车超13万辆，新能源超1.1万辆，17款产品完成LCA/EPD认证，获EcoVadis金牌……五粮液走文化+标准路线，梳理“五粮六脉文化谱系”，绑定博鳌、APEC、世界杯等平台，主导15项标准研制（含地理标志国标），连续11年深交所信披A级，连续3年入选上市公司可持续发展最佳实践。</p><p>整体来看，品牌价值的入选公司把品牌从“广告认知”升格为“治理信用”。路径分化明显，有的靠全球交付与零碳园区立信，有的靠生态黏性与研发承诺立信，但共同点是都不把品牌当作营销费用，而当作财务报表之外的长期无形资产。</p><figure><img src="assets/site/m/202611271795786545589762.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><figure><img src="assets/site/m/202611271795786545899233.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><figure><img src="assets/site/m/202611271795786546639969.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>（本文完整内容将发布于11月28日《证券市场周刊》。提及个股仅为举例分析，不作为投资建议。）</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-wbf130203"><span class="m-cat">产业深度</span><h2>万台机器人下线、股价屡创新高，上纬新材“具身智能”转型加速兑现</h2><div class="m-meta">文 | 秦佳丽 · 2026-11-28 · 来源：证券市场周刊官网</div><p>作为2025年股价增幅逾18倍的热门股，上纬新材在智元机器人入主后加速切入消费级具身智能赛道，启元机器人累计下线1万台带动股价剧烈波动，但三季报显示机器人业务尚未确认收入。</p><figure><img src="assets/site/m/202611281795841884798295.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>作为具身智能机器人重要概念股，上纬新材股价近期在二级市场剧烈波动。公司11月9日公告提示近期股价累计涨幅超100%，存在短期过热风险；11月11日盘中触及244.20元/股，创上市以来新高。不过，截至11月19日，公司收盘价已回落至159元/股。</p><p>上纬新材于2025年被智元机器人相关主体取得控制权，开启“具身智能+新材料”双线战略。近日上纬新材官宣万台级量产信息，旗下消费级具身智能机器人“启元Q1”和“启元T1”已累计下线10000台。</p><p>伴随旗下上万台具身智能机器人正式下线，近期上纬新材二级市场热度反复走高。11月9日，上纬新材发布股票交易风险提示公告，公司近期股价累计涨幅超100%，公司最新市盈率为1767.36倍，显著高于公司所处的化学原料和化学制品行业市盈率水平，提示其股价存在短期过热风险。</p><p>11月11日，上纬新材盘中股价进一步触达244.20元/股，创上市以来新高，市值逼近千亿元。截至11月19日，公司收盘价回落至159元/股，年初至今区间股价涨幅约25%。</p><p>在近期的股票交易风险提示中，上纬新材对其机器人业务订单转化、营收贡献等同步作出风险提示，公司相关订单能否实现快速增长、增长能否持续存在不确定性；公司消费级具身智能机器人业务目前处于发展初级及规模化量产爬坡、商业化验证阶段，营业收入占公司总营业收入比例较低，尚不能预测对2026年度营收及盈利的影响情况。此外，公司2026年前三季度业绩同比下降，存在经营业绩下滑风险。</p><p>作为风电树脂领域龙头企业，上纬新材传统业务聚焦环保高性能耐腐蚀材料、风电叶片用材料、新型复合材料以及循环经济材料的研发、生产和销售。公司大举切入具身智能赛道，是智元机器人相关主体入主后的全面战略转向。</p><p>回溯2025年7月，上纬新材发布公告，上海智元恒岳科技合伙企业（有限合伙）（以下简称“智元恒岳”）及其一致行动人，拟通过“协议转让+部分要约收购”的形式获得上纬新材控制权，交易完成后上纬新材控股股东将变更为智元恒岳。该年11月，前述要约收购股份交割完成，智元恒岳及其一致行动人共计持有上纬新材的股份比例约63.62%。公司管理层也随之更迭，智元机器人创始人邓泰华成为上纬新材实际控制人，智元机器人联合创始人兼总裁彭志辉出任上纬新材董事长。自此，上纬新材开始覆盖“新材料+具身智能”双线业务。</p><p>资本市场对于上纬新材具身智能机器人业务的发展预期已提前押注，2025年7月初，上纬新材股价徘徊于7.8元/股上下，公司在控制权变更消息释放后连续收获数个涨停板，截至2025年末收报127.37元/股，2025年全年区间股价涨幅达1820%。</p><p>近期上纬新材在二级市场热度再度升温的背后，公司官宣了万台级机器人量产消息。11月8日，上纬新材发布了消费级具身智能机器人业务进展公告——公司于2026年9月20日正式对外发布消费级具身智能机器人产品“启元Q1”和“启元T1”。目前公司消费级具身智能机器人产能有序爬坡、良率表现良好，“启元Q1”和“启元T1”下线10000台。从产品发售到万台下线，用时不到两个月。</p><p>尽管智元机器人入主了上纬新材，但智元方面向来否认“借壳”并主打业务区分，“智元”主力深耕B端业务，面向工业、商用场景；上纬新材旗下的“启元”则聚焦于家庭、个人与消费级市场。</p><p>据企业公开的产品发售信息，作为上纬新材已推出的两款消费级具身智能机器人，“启元Q1”是目前全球首款小尺寸全身力控人形机器人，站立高度约88cm，整机重量约15公斤，亮点就在于轻量化和小型化，机身可折叠，且探索版开放了完整的SDK和硬件开发接口，支持开发者进行二次开发来构建起自己的机器人应用生态圈；“启元T1”则是全球首款可变形的个人机器人，站立高度约100cm，重量16公斤，亮点在于跨形态的一体架构，可自主在轮足人形和四足两种不同形态间切换。目前“启元Q1”和“启元T1”两款产品面向家庭及个人消费场景，基础版起售价压至 2万元以内。</p><p>在今年11月的量产活动现场，上纬新材官方同步披露了一组用户数据，当前启元机器人的月活率超过98%，日均在线峰值超过40%，日均在线时长3小时，平均每位用户每天交互100多次。</p><p>伴随具身智能机器人业务研发投入激增，上纬新材今年前三季度业绩较去年同期由盈转亏。其间公司实现营业收入12.09亿元，同比下降5.51%；归母净利润亏损4.22亿元。</p><p>从营收构成来看，上纬新材原有新材料业务仍在“赚钱”。公司财报显示，今年前三季度，上纬新材的新材料业务营业收入为12.09亿元，较去年同期略降；新材料业务销售毛利率14.42%，同比改进0.2个百分点，该业务归属于母公司股东的净利润为6351.81万元，同比增长4.91%。</p><p>不过，公司消费级具身智能机器人业务尚未确认收入。公司财报显示，其消费级具身智能机器人业务研发投入、营销投入等增加，使公司利润总额、归属于上市公司股东的净利润等指标同比下降。今年前三季度，上纬新材整体研发费用投入3.84亿元，同比增长1182.01%，其中消费级具身智能机器人业务研发投入3.60亿元。</p><p>除了研发费用增长，上纬新材的三费费用率整体抬升，今年前三季度公司销售费用、管理费用、财务费用合计2.14亿元，三费费用在公司营收占比17.70%，较去年同期提升11.4个百分点。其中，与公司消费级具身智能机器人新品上市营销相伴随，今年前三季度公司销售费用达1.09亿元，同比增长275.93%。</p><p>值得一提的是，尽管机器人业务暂未确认收入，但上纬新材此前传递出了订单转化的预期。上纬新材在2026年半年度报告中披露，公司消费级具身智能机器人业务预收货款达2.1亿元，但尚未形成营业收入。</p><p>此外，上纬新材获得股东流动性支持，实现低成本融资。公司财报显示，上纬新材前三季度筹资活动现金净流入4.89亿元，较上年同期增加5.08亿元，主要系收到股东上纬国际控股股份有限公司4.5亿元关联方借款，年利率为固定利率1.7%，到期一次还本付息，以支持公司消费级具身智能机器人新业务在研发投入、供应链、量产工艺优化、产品营销等关键环节的快速发展。</p><p>11月17日，上纬新材公告表示其全资子公司启元新创（上海）科技有限公司收到政府补助款项4000万元。</p><p>目前上纬新材正持续搭建研发团队。截至三季度末，公司消费级具身智能机器人研发团队共计295人，其中，博士研究生14人，占比4.75%；硕士研究生189人，占比64.07%；本科92人，占比31.19%。公司消费级具身智能机器人业务累计申请专利135项，其中发明专利67项，累计获得授权专利21项并获取软件著作权1项。</p><p>除了研发团队及专利积累，上纬新材核心管理岗位也在调整，人力资源向机器人领域倾斜。今年10月底，上纬新材发布多份人事变动公告，周斌辞任公司董事、联席CEO及CTO职务；赵刚受聘担任公司总裁、COO，高全中担任公司联席总裁、CTO、中央研发部总裁、T业务部总裁（兼），刘东方担任公司联席总裁、Q业务部总裁。前述履新的高管普遍具备华为、荣耀、零跑科技等企业的任职经历。</p><p>上纬新材对机器人业务增长寄予厚望。今年8月，上纬新材披露《2026年限制性股票激励计划（草案）》，拟向347名激励对象授予806.72万股限制性股票，约占公司股本总额的2%，授予价格为91.85元/股。该激励方案的业绩考核指标围绕公司控制权变更后新业务（剔除新材料业务）展开，考核2026年至2028年公司新业务收入的占比、专利申请量和研发投入等指标，并要求2028年新业务收入较2026年增长7倍及以上。</p><p>具体而言，公司激励计划要求2026年新业务收入占总收入的比例不低于25%、发明专利新增申请量不低于100项、研发投入占比不低于新业务营业收入的40%；2027年新业务收入较2026年增长不低于160%、发明专利新增申请量不低于200项、研发投入增长不低于100%；2028年新业务收入较2026年增长不低于700%、发明专利新增申请量不低于400项、研发投入增长不低于300%。本激励计划以上述考核指标完成情况确定公司层面归属比例，若每年度考核结果同时达到三项业绩考核指标，则公司层面归属比例为100%，否则公司层面归属比例为0。</p><p>除了对机器人业务高速增长的期待，上纬新材对新材料业务也有业绩稳健要求。智元机器人相关主体于2025年收购上纬新材股权时，上纬新材原控股方SWANCOR萨摩亚、STRATEGIC萨摩亚、上纬投控（以下简称“业绩承诺方”）曾对公司的新材料业务作出业绩承诺，2025年至2027年，上纬新材每年实现的归母净利润应不低于6000万元，每年扣非归母净利润不低于8000万元，否则需向公司现金支付业绩补偿款。该业绩承诺强调相关业绩的计算限于上市公司新材料业务，即剔除智元恒岳取得控制权后开展的新增业务的影响。</p><p>据上纬新材于今年4月《关于收到业绩承诺补偿款的公告》，公司2025年度归母净利润（仅限原业务）为5157.13万元，扣非归母净利润（仅限原业务）为4314.54万元，未实现2025年度的业绩承诺，业绩承诺方已向公司现金支付业绩补偿款3685.46万元。</p><p>针对上纬新材机器人业务收入的确认节点，以及公司资金如何支撑不断增长的研发投入等问题，本刊近日致电上纬新材董秘办并进行邮件沟通，截至发稿日尚未收到答复。</p><p>近期上纬新材进一步在上海、北京、杭州等地围绕机器人业务开启多个项目布局。据企查查披露的企业对外投资信息，今年上纬新材成立了启元新创（上海）科技有限公司、杭州金启富元机器人有限公司、启元新创（北京）科技有限公司，元启合创（上海）科技服务有限公司等。</p><p>其中，今年11月成立的杭州金启富元机器人有限公司，由上纬新材、金固股份、杭州富阳产业投资集团三方共同出资设立，主要从事整机制造、供应链优化及个人机器人运营。此外，今年7月成立的启元新创（上海）科技有限公司，已签约入驻张江机器人谷，落地人形机器人研发与产业化总部；该公司与尚品宅配于9月合资设立尚元智启（广州）机器人科技有限公司，推进“机器人友好家”实景店态。</p><p>从机构持股情况来看，当前上纬新材的控制权高度集中，截至今年三季度末，公司前十大流通股东持股数量占其流通A股比例达86.45%。其中，广发成长启航混合型证券投资基金、广发小盘成长混合型证券投资基金（LOF）于三季度新进公司前十大流通股东榜单，分别持有公司176.22万股、142.06万股，占公司流通A股比例0.44%、0.35%。此外，香港中央结算有限公司（陆股通）三季度减持公司219.63万股，持有公司168.65万股，占公司流通A股比例0.42%。</p><p>（本文已刊发于11月21日出版的《证券市场周刊》。文中提及个股仅为举例分析，不作投资建议。）</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-wbf150343"><span class="m-cat">看市场</span><h2>A股跨年行情起点或已在眼前！</h2><div class="m-meta">文 | 尚扬 · 2026-11-28 · 来源：证券市场周刊官网</div><p>11月27日，周五，A股收出了一根令人意外且惊喜的大阳线，创业板、科创50、北证50指数日涨幅均超过了10%，而就在前一天，创业板指才刚刚创下了阶段新低。</p><p>市场中，半导体、存储、算力硬件概念几乎全线反攻，5379只个股收涨，439只涨停，全天总成交2.02万亿元，相较前一日放量超6900亿元。</p><p>周五早盘，几乎是两种情绪的接力，开盘，主要股指集体高开，超过3000只个股飘红。但这个开局似乎并不被信任，沪综指不久即回落至3467点附近，几乎把涨幅抹平，创业板指也在平盘线上下反复试探。经历了11月25日科创50指数单日跌超5%的重挫，不少人第一反应还是“反弹就是减仓的机会”。</p><p>但上午十点后，芯片、半导体设备、算力租赁、软件应用等方向几乎同时被资金点燃，且午后这股力量也没有停，一众科技概念纷纷大涨（见图1），创业板、科创50、北证50指数相继被“带飞”，日涨幅均超过了10%，沪综指也成功收复了3600点整数关口。</p><p>如此令人惊艳的大涨，最直接的原因之一无疑是之前跌得太深了。11月以来，融资盘去杠杆，美联储转鹰推高全球利率，美国新一轮关税威胁，把成长股按在地上反复摩擦。11月26日，创业板指盘中跌到2155点，创出阶段新低，沪指最低探至3455点。当悲观预期被充分定价，任何一个微小的催化剂都足以引爆反弹。</p><p>广东印发《算力发展&amp;quot;十五五&amp;quot;规划》，提出2028年智算规模突破1000EFlops、优先用国产芯片；</p><p>国家数据局就人工智能数据规则公开征求意见；</p><p>工信部发布半导体设备行业首个质量管理体系标准。</p><p>资金上，四大行签订的股票回购增持贷款合同已超6000亿元，公募扎堆自购，股票型ETF规模从10月末的2.59万亿元升到2.9万亿元。</p><p>外围也给了个喘息窗口，11月27日美股因感恩节休市，没有隔夜杀跌的情绪传导，前一夜欧股普涨近2%。</p><p>当前的市场如何投资能够获取更稳定的收益？哪些赛道有望诞生更多大牛股？本周的视频中，资深市场人士彭祖也给出了他的思考，感兴趣的读者朋友可点击下图“加入学习”，免费观看视频。</p><p>概念板块中，当日半导体设备和材料涨势最猛，腾信精密“30CM”涨停，英杰电气、富创精密、长川科技等25家公司“20CM”涨停（见图2）。</p><p>这条主线的逻辑很硬，AI服务器把存储和先进封装的产能拉到极限，晶圆厂要扩产就得买设备，订单能见度极高。中信建投认为，国产先进算力芯片会大幅提升对本土供应链的需求，未来三年设备、材料、零部件的爆发力最值得期待。</p><p>存储概念的表现亦十分彪悍，国科微、江丰电子、精测电子等8家公司斩获“20CM”涨停，长鑫科技、澜起科技等25家公司“10CM”涨停，触发点是涨价和缺货的预期，AI对HBM的吞噬让传统DRAM供给收紧，价格连续回暖，而国内能大规模量产DRAM的公司屈指可数。</p><p>算力租赁、华为昇腾生态概念的人气也很旺，拓维信息、常山北明、华胜天成等公司集体涨停，润和软件“20CM”涨停，汉鑫科技“30CM”涨停，这条主线的利好来自——广东要求算力中心优先用国产芯片，国家数据局给数据要素定规则，国产大模型和CANN生态加速落地，资金顺着&amp;quot;国产算力&amp;quot;一路扩散。</p><p>那么下一只大牛股将从哪里诞生？把线索收一收，符合以下几个特征的公司或可以重点关注，卡在扩产必经的环节上，比如设备、零部件、材料、先进封装；手里有能见度到2027年的真实订单（见附表）；业绩已进入兑现期，说明行业是真的赚钱，或者已经进入了海外供应链。</p><p>下周将迎来12月的开局，这个时间点很微妙，既是年末资金结算的敏感期，也是中央经济工作会议前的政策真空期。</p><p>中国银河证券认为，12月市场仍处于风格频繁切换的阶段，大概率以结构性行情为主，年末最关键的窗口是中央经济工作会议，届时科技创新、扩内需、“反内卷”、稳地产可能都有明确部署；12月美联储议息会议的措辞也会影响全球流动性预期。</p><p>申万宏源的说法更直白，科技成长的调整&amp;quot;幅度已过半、时间仍不足&amp;quot;，中间大概率还要经历一段震荡磨底。</p><p>外资的态度则更积极一些。摩根大通在最新展望中判断，2027年沪深300有望上涨21%，动力来自盈利而非估值扩张，2026年-2028年每股盈利年均增速约13%，并推荐&amp;quot;国产算力+创新药+高股息&amp;quot;的杠铃组合。</p><p>具体板块上，华泰证券的关注点偏应用，认为AI产业正从&amp;quot;有趣&amp;quot;走向&amp;quot;有用&amp;quot;，具备客户资源和场景数据优势的软件厂商会持续受益；中信证券则坚定看好物理AI方向。</p><p>综合来看，下周A股或在高位反复消化这根大阳线，2万亿元的成交能不能维持，是判断反弹成色的关键指标。半导体、存储、算力租赁这些连续暴涨的方向，短线分歧会明显加大，追高的性价比在下降，而此前没怎么涨的低位方向可能轮动补位。关税细则落地或美联储超预期偏鹰，回踩随时会来；若12月政策窗口释放更强信号，跨年行情的起点可能就在眼前。</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-wbf151301"><span class="m-cat">看市场</span><h2>民间智慧丨重生之绝代长阳</h2><div class="m-meta">文 | 主持人 | 尹星 · 2026-11-28 · 来源：证券市场周刊官网</div><p>主持人：这周市场震荡趋势有减缓的迹象了，泛舟怎么看？</p><p>泛舟：这是一个好的开端，但无法就此判断趋势性回升到来。</p><p>泛舟：你要在震荡趋势中判断何时反转，这难度有多大知道么？逆水行舟啊！还是要等转好的信号多出现几个再说。</p><p>主持人：等到都出现了，是不是已经涨了一段？</p><p>泛舟：那也没办法，当你逆势布局时，是要承担很大风险的，比如9月22日至今，何时布局好呢？什么时候买都是错的。何必那么着急呢？周五也就没涨多少，没必要去判断是不是见底了。但是确实已经开始出现好转的迹象了。</p><p>泛舟：创业板触及了下档密集成交区，我主观认为，这个区间会成为创业板本轮趋势性反弹的起点。</p><p>泛舟：2200点到1950点，本周一就触及了。但也只是上轨，具体是不是会打到中轨？甚至下轨？不得而知。只能继续观察。</p><p>泛舟：没有！至今只有创业板。所以当下别太着急去判断拐点，只是创业板进入可观察区域了。而且市场转暖的迹象多了起来。</p><p>主持人：创业板不悲观不杀跌，其他还需要观察？</p><p>泛舟：是的，板块方面关注红利价值和成长之间跷跷板效应是否扩散。目前已经有这个迹象了。即便这里不是成长阶段反弹的起点，但也不会太远。</p><p>主持人：本周老黄回归和调整融资保证金比例促成了反弹，但也不过坚持了两天，市场如此疲弱不堪，萧萧觉得，何时能够有转机？</p><p>海风若雨萧萧：总体上感觉市场很缺钱，老黄回归，促成了海外链的反弹，随之而来的，就是11月初反弹主攻方向国产算力、设备及先进制程开始走弱。只有一个锅盖，却有N口锅，怎么忙的过来呢？现在日成交量已经回到日均1.3万亿元，以经验值看，峰值成交量的三分之一就是底部的量能水平，本轮牛市的峰值成交量在3.5万亿元—4万亿元，所以现在的成交量已经接近底部的量能水位。</p><p>海风若雨萧萧：主要还是融资杠杆还没有完成去化，本周融资杠杆去化接近500亿元，11月全月估计是2000亿元，现在融资余额还保持在2.1万亿元，以历史经验和数据对标来看，这个融资杠杆起码还要回落到1.8万亿元左右才与当前的市场指数和成交量相匹配，完成去杠杆，市场才能真正的止跌驻底。当然，朋友们还可以多关注银行指数，现在的银行指数已经连涨5个月，累计涨幅30%，涨势已经到了末端，银行板块走强，就是市场风偏走低的逻辑，反之，银行走弱了，市场就会迎来明显的转机。政策面嘛，本周落地的融资保证金比例下调，算是第二支箭，更多的托举政策还会到来，“肉包子”管够是不争的事实。</p><p>主持人：市场似乎有止跌迹象了，骄阳怎么看？</p><p>主持人：你几个月之前就预判过，11月底是一个重要节点，现在怎么说？</p><p>骄阳：11月底的这个节点，是为数不多能提前通过技术结构预判的节点了，现在出现了是好事。如果周四周五能出现一波情绪性恐慌就更好了，那样不仅整体容易买到低点、波动空间也会更大。没有集中超跌的情况下，周五中午借利好反弹，后面空间就看运气了。</p><p>骄阳：还是看结构，以科技股为开始的下跌，也会以科技股反弹为主，弱势下资金是有限的，哪怕做反弹，绝大多数个股都是跟风，资金主打的一定是结构性的。明显绝对底部放量的，空间看10周增均线或5月均线吧，绝大多数没有明显放量的，就不用想太多了。</p><p>骄阳：对于短线客来说，会提高，但是不会太高。12月7日，就迎来美国23小时交易制，这个是悬在市场头上的利剑，怎么化解潜在的资金分流预期，不是广大散户能解决的。在此之前，要提防强势品种拉高后的卖压释放。</p><figure><img src="assets/site/m/202611281795849881514509.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>（本文已刊发于11月28日《证券市场周刊》，文中提及个股仅作分析，不作做投资建议。）</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-wd151109"><span class="m-cat">公司动态</span><h2>险资银行股配置出现歧路，是买是卖谁的逻辑对？</h2><div class="m-meta">文 | 杨练 · 2026-11-26 · 来源：证券市场周刊官网</div><p>同一只银行股，两类险资有两种定价：买是长久期债券，卖是资本储备。险资配置银行股的底层逻辑出现分化，分层定价的分界线不在银行资质，而在资产负债用途。</p><p>11月的两笔交易，把险资的银行股策略摆进同一个镜头。和谐健康保险在招商银行股价逼近历史高位时，一个多月卖出近1.17亿股，套现近50亿元；中国人寿上半年把中国银行持股从64亿股增加到99.98亿股，增幅达56.21%。</p><p>值得注意的两个细节是，和谐健康卖的是头部股份行招商银行，不是资质相对较弱的城商行；除了工商银行、中国银行，中国人寿的增持名单里还有杭州银行、上海银行——这似乎与“大险企买大行，中小险企买城商行、农商行”的市场主流看法不一致。</p><p>究其原因，这不是对银行股前景的分歧，而是两类资产负债表在同一资产上的两种用途：大险企把它当长久期准债券，中小险企把它当可兑现的资本储备。</p><figure><img src="assets/site/m/202611261795676900785086.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>Wind数据显示，截至2026年二季度末，保险资金运用余额为40.82万亿元，股票投资为4.1万亿元，占比10.41%，连续八个季度上升；股票与基金合计6.39万亿元，占比16.23%，均创新高。但2026年至9月底，行业举牌仅9次，涉及5家机构，上年同期为30余次、13家，降幅超七成。</p><p>仓位升、举牌降说明增量靠的是不触发披露的小幅增持，而不是事件驱动扫货。A股六大行前十大（流通）股东首次悉数出现在险资账户：平安人寿持有农业银行H股80.28亿股，占比26%以上；持有招商银行H股9.66亿股，占比21.04%（平安资管口径合计26.21%）。</p><p>也有险资在退出银行股。富德生命人寿卖出3000万股重庆银行H股，合并持股由5.5%降至4.67%，跌破举牌线；阳光保险把徽商银行H股持股比例压到5%以下；弘康人寿持有的郑州银行H股比例降至12.95%；华夏人寿年内两度减持哈尔滨银行H股。</p><p>和谐健康保险这笔招商银行股权不是买来的，是2018年7月从安邦财险受让的12.59亿股，占总股本4.99%。2021年一季度招商银行股价站上45元，它减持1.28亿股，套现约65.5亿元；本轮再减持约1.17亿股，套现近50亿元。两轮合计约115亿元，持股降至4.02%，仍是第七大股东，剩余市值约为435亿元。</p><p>2022年6月，和谐健康保险以3%以上股东身份提名公司总经理出任招商银行非执行董事，被近七成参会股东否决。持股无法转化为治理权就只剩财务属性，财务属性的最优用法是在股价相对高位时变成现金。</p><p>和谐健康保险的资产负债表确实需要这笔现金，公司净资产曾经为负，偿付能力报告停留在2017年一季度、核心与综合偿付能力充足率均为102.01%，年报连续九年以“风险处置过渡期”为由暂缓披露。在这种约束下，卖出浮盈资产，把账面收益变成实际资本是修复报表的必要动作，而不是对招商银行的否定。同期它在长鑫科技、摩尔线程上的持仓市值合计近388亿元，浮盈约360亿元。无论是旧资产变现还是新资产持有，都不是不看好银行股，而是取决于这笔股权能否产生更实际的用途。</p><p>2015年12月，富德生命人寿以每股7.65港元认购2.11亿股重庆银行H股，耗资16.6亿港元；十年间累计减持超4800万股，套现约3.9亿港元，剩余市值约为12.6亿港元，加分红3.3亿港元，总回报约为19.8亿港元，浮盈3.2亿港元，收益率约为19%，折合年化收益率仅为1.7%——低于其资金成本，也跑不赢银行理财。</p><p>2021年四季度，富德生命人寿核心、综合偿付能力充足率分别为87%和103%；2025年7月专设资产处置盘活专班，减持是负债成本对资产的否决。会计上这批股票多在FVOCI，处置时累计公允价值变动一次性转入损益：卖是收益兑现，也是在补资本，与看空银行股无直接联系。</p><p>按2026年8月28日中期分红预案及当日收盘价测算，国有六大行股息率为3.6%—4.6%；银行板块股息率（TTM）约为4.31%。另一方面，券商测算的保险行业保费成本打平区间为2.15%—3.49%。</p><p>大行股息率下限与保险行业成本率上限之间只相差11个基点（成本上限3.49%-股息率下限3.6%），对成本处于行业平均的机构，大行分红刚好覆盖；对成本更高的机构，4%不够用，需要成长性来补充。</p><p>这是分化的算术来源——大险企存量负债久期长、保证成本低，4%上下、可预期的分红等于在低利率里锁定一段长久期利差；叠加FVOCI，股价波动不进利润表，只有分红进投资收益。2026年6月末，五大上市险企股票资产2.82万亿元，较上年末增12.09%；国寿FVOCI项下股票3927亿元，增加69%。这不是看好银行，是需要一条稳定的现金流曲线。</p><p>中小险企的算式则相反：成本高于行业上限，4%不够；要赚成长，城商行H股却两头都不确定——区域经济、地产与财政高度相关，分红可持续性存疑，流动性有限；更现实的是，持股超比例要面对股东资格审查、资本占用和出险时的注资责任。对偿付能力吃紧的机构，这些都是负债。</p><p>同一只银行股在两类保险机构的资产负债表上有两个折现率，买卖并不意味着判断相反，而是两条负债曲线投在同一资产上的不同影子。</p><p>有市场观点认为，城商行H股资质相对较差，净息差承压、分红不可持续，减持就是基本面判断。但同样资质不佳的资产，资本充足的保险机构可继续收息，资本紧张者需要变现：资产负债表决定时点，基本面只决定排序。</p><p>第一重约束是空间见顶。根据国联民生证券保险行业研究团队的梳理，中国人保、中国平安、中国太平、大家保险、富德生命、长城人寿已无参控股空间，中国人寿、中国太保、新华保险等仅剩1家。增量只能小幅增持：不举牌、不进董事会，安放在OCI账户里做底仓。</p><p>第二重约束是监管指标。2027年施行的《保险公司资产负债管理办法》把净投资收益覆盖率写成硬约束——滚动三年净投资收益须覆盖负债保证成本。它不是普涨催化，而是分类器：分红可预期者合格，不确定者受限。分化因此被制度化，不再随风格摆动。</p><p>第三重约束是资本。银行股权消耗资本、附带股东责任、退出渠道有限；资本充足者可当债买，资本紧张者只能当库存卖。对险资而言，“适度扩散”大概率不会落到弱资质城商行，而会落到能提供治理权或协同的银行，以及经济发达地区、管理层稳定的优质城商行。</p><p>大行股的类债化会改写风险结构。定价锚从每股盈利转向股息率与长端利率，股价对盈利的敏感度下降、对利率的敏感度上升。4%股息率有吸引力的前提是十年期国债在2%附近，长端反弹50个基点，相对优势就会收窄，边际买盘可能在一两个季度内消失。估值修复最脆弱的地方不是基本面，而是利差交易的持续性。</p><p>弱资质城商行会出现资本负反馈。险资退出带走的不只是买盘，还有股东增信与资本补充渠道。重庆银行2025年末核心一级资本充足率为8.53%，较上年降1.35个百分点。越缺资本越被减持、越被减持越难补，这个循环靠市场自身很难打破。</p><p>另一方面，卖好资产也有代价。减持招商银行确认了利润，却永久放弃每年4%左右的现金流；若回笼资金再投资收益率低于4%，长期来看是负和交易。市场看到套现50亿元，没看到这笔现金流的机会成本。</p><p>分化不是风格切换，是结构分层。判断资金往哪走，与其问看不看好银行，不如问三件事：负债成本多少、资本充足率多少、这笔股权能否变成治理权或协同。</p><p>市场的定价逻辑转向分层：少数大行被债券化，波动率下降、股息率成为锚，稳定但失去弹性；一批弱资质中小行被去机构化，更便宜，但便宜得有理由。处在中间层的优质股份行与头部城商行会成为下一阶段的争夺对象，因为只有它们同时满足分红可预期与还有一点成长。</p><p>这里也有边界：若长端利率大幅下行或大行分红比例继续提高，利差算术会被改写，分化可能阶段性收敛；若监管调整资本占用或股东责任，退出节奏也会变。虽然个案不能外推，但银行股买卖两个方向并存，这最终由保险公司的资产负债表而非情绪驱动。</p><p>（本文已刊发于11月21日出版的《证券市场周刊》。）</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-wd161031"><span class="m-cat">产业深度</span><h2>锂电产业重构：从规模扩张走向价值重塑</h2><div class="m-meta">文 | 承承 · 2026-11-26 · 来源：证券市场周刊官网</div><p>2026年前三季度锂电产业链呈现“利润跑赢营收”的超预期特征，头部企业凭借规模优势进一步拉开盈利差距，马太效应显著。需求侧储能取代动力电池成为最大增量，单车带电量稳步抬升托举内需底盘；政策端退税退坡、消费税分级落地，倒逼行业加速市场化转型；技术面固态、钠电池双双迈向量产，打开新成长空间。机构判断：2027年行业景气上行，机会将留给手握技术溢价、海外产能与成本优势的企业。</p><p>2026年前三季度，锂电产业链在需求分化、价格筑底、政策约束和技术迭代的四重变奏中，完成一轮压力测试。从成绩单看，行业并未走向全面复苏，而是呈现出鲜明的“总量上行、利润再分配”特征。</p><p>据Wind数据，Wind锂电产业链108家成分股前三季度合计营收同比增长32.54%，归母净利润同比增长69.11%，利润增速明显跑赢营收增速。板块内盈利分化明显，19家公司仍处于亏损状态，归母净利润规模前20家公司合计贡献了板块整体归母净利润增量的八成以上。</p><p>这一轮变化的本质，是锂电产业彻底告别了“装机量驱动一切”的野蛮生长阶段，正式进入以供需修复、技术溢价和全球供应链能力为核心变量的新周期。谁能把出货转化为利润，把技术转化为订单，谁就能在2027年的行业座次重排中拿到入场券。</p><figure><img src="assets/site/m/202611261795680066936085.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>[新能源车销量增长转由出口拉动，单车带电量提升托底动力电池需求，储能电池销量翻倍接棒增量。]</p><p>目前，国内新能源车市场已经走过渗透率快速抬升的陡峭阶段，增长逻辑正在发生结构性切换。据中国汽车工业协会数据，今年1月—9月新能源汽车产销1248.3万辆和1247.2万辆，同比分别增长11%和11.1%，新车销量占汽车新车总销量的53.6%。9月新能源汽车产销分别完成181.4万辆和182.3万辆，同比分别增长12.2%和13.6%，新能源汽车新车销量达到汽车新车总销量的61.6%。</p><p>具体销量上，9月新能源汽车国内销量125.2万辆，同比下降9.4%，1月—9月同比下降10.6%。9月新能源汽车出口57.1万辆，同比增长1.6倍；1月—9月纯电动汽车出口244.9万辆，同比增长1.2倍。</p><p>中国汽车工业协会发布的销售数据显示，当前新能源车市场总体呈现为“内冷外热”的运行态势，数据的增长完全由出口拉动。</p><p>随着新能源车新车销售占比越过六成且增长曲线自然放缓下，动力电池需求的增长逻辑已不再单纯依靠“油换电”带来的边际增量。因用户对长续航的偏好、商用车电动化提速、大电池车型占比的提升，动力电池的需求增长从“卖更多车”切换为“每辆车装更多电”。</p><p>中信证券研报指出，随着用户对续航里程的追求，国内新能源汽车单车带电量显著提升。截至2026年9月，我国新能源纯电乘用车、混动乘用车单车带电量分别为43KWh、63.8KWh，同比增长46.3%、13.5%。“我们预计单车带电量+纯电车型比例提升有望进一步刺激动力电池需求。”</p><p>对此，锂电龙头宁德时代在2026年三季报业绩说明会上表示：“尽管今年乘用车整体销量有所下降，但可以看到电动化率在快速提升，并且单车带电量有较快提升，所以国内新能源乘用车动力电池的增速依然实现了正增长。”</p><p>就在单车带电量提升托底内需的同时，新能源车“出海”力度的加强成为另一重要支撑。据Marklines数据，2026年1月—8月欧洲九国新能源车销量257万辆，同比增长35.3%。2026年3月以来，原油价格受地缘冲突推升并维持高位，叠加2025年开启的海外新车周期，中信证券预测，2026年欧洲新能源车销量有望保持35%以上增速。</p><p>中信证券给出的判断与宁德时代在其三季报业绩说明会上的观点相互印证——“国内新能源商用车的电动化率也在快速提升；欧洲的电动化趋势具有连续性，不断有竞争力的新车型推出；其他市场的电动化潜力可能被市场低估。”</p><p>除上述两个因素之外，储能行业近年来的快速发展更是成为带动锂电需求增长的核心增量。据中国汽车动力电池产业创新联盟数据：今年1月—9月，我国动力和储能电池累计销量为1681.7GWh，累计同比增长57.6%。其中，动力电池累计销量为1086.4GWh，占总销量64.6%，累计同比增长38.2%；储能电池累计销量为595.4GWh，占总销量35.4%，累计同比增长111.8%。1月—9月，我国动力和储能电池累计出口302.9GWh，累计同比增长51.6%，占累计销量18.0%。其中，动力电池累计出口为199.7GWh，占总出口量65.9%，累计同比增长54.7%；储能电池累计出口量为103.2GWh，占总出口量34.1%，累计同比增长45.9%。很显然，储能电池的增速明显超过了动力电池。</p><p>储能市场的爆发并非偶然，这是全球能源转型与经济性提升共振的结果。中信证券指出，在能源转型以及经济性提升的刺激下，全球储能装机需求迎来快速增长。其判断：“2027年，国内储能装机同比增长30%—40%，美国储能装机同比增长30%，欧洲储能装机同比增长50%，新兴市场装机同比增长80%。”</p><p>储能龙头阳光电源在近期接受机构投资人调研时指出，过去三年全球储能实现了高速增长，从2024年180多GWh，增长到今年460多GWh，背后的驱动因素包括低碳绿色的新能源发展配储需求、能源独立需求、电力市场化机制推进。“展望未来，这些因素依然存在，全球储能未来依旧会保持较快增长。”</p><p>阳光电源同时也预测，2027年储能全球市场新增装机保守估计增速在30%以上，国内持续增长，海外增速超过40%。其中国内储能装机预计在200GWh至300GWh之间。</p><p>政策端的变化进一步推动了储能行业的发展。2025年2月，国家发展改革委、国家能源局联合发布的《关于深化新能源上网电价市场化改革促进新能源高质量发展的通知》（发改价格〔2025〕136号）取消了强制配储，这一政策变化直接推动了国内储能商业模式的重塑。中信证券指出：“国内储能商业模式由政策驱动向市场化驱动转变，从新能源配储转向独立储能，市场化需求打开天花板。”</p><p>亿纬锂能在近日进行的电话会议中指出，行业需求受宏观环境影响，且各电池企业的技术水平和产品能力存在差异。从公司目标看，2027年动力电池和储能业务预计均将实现较大增长。“公司与Fluence签订的长周期框架合同，目前已有交付。新框架合同的交付期为2027年—2031年。目前已确定2027年交付量约16GWh，剩余容量在2028年—2031年间分配待定。”</p><p>亿纬锂能还透露，2026年前三季度，公司动力电池出货66.17GWh，同比增长91.30%；储能电池出货67.52GWh，同比增长39.46%。而正因其锂电池出货量的大幅增长，亿纬锂能2026年前三季度实现营业总收入733.90亿元，同比增长约63.08%；归属于上市公司股东的净利润为52.40亿元，同比增长86.11%；扣除非经常性损益的净利润为40.95亿元，同比增长111.38%。</p><p>随着锂电需求的变化，机构对于锂电产业的关注视角已不再局限于新能源车这一因素，而是转向了“新能源车+储能”双轮驱动。</p><p>开源证券表示，随着海外新能源车渗透率提升、单车带电量增长将推动2027年动力电池产量同比增长16%。国内储能收益机制完善为2027年需求释放奠定基础，海外电力缺口与新能源消纳带动储能需求，其预计2027年全球储能电池需求同比增长40%。</p><p>中信证券指出，2027年锂电行业整体景气度料将迎来上行。需求端，受益中国单车带电量及纯电比例提升、全球油价上行以及新车周期，全球动力电池需求高景气有望延续。此外，收益模式丰富、AIDC等新型应用领域等因素推动储能装机经济性继续提升，全球储能迎来国内外需求共振向上的发展阶段。供给端，电池和中游材料环节新增扩产主要聚焦于高端产品及海外产能，预计2027年行业供需有望进一步改善，产业链整体价格企稳回升，高端产品有望获取更高的技术溢价。此外，固态、钠电等新型电池产业化加速，有望带来电池、材料、设备环节的投资机会。重点关注技术差异化程度更高、成本控制能力更强的供应链优质头部企业。</p><p>[前三季度利润增长近七成，但三成企业下滑，电池与隔膜龙头攫取多数利润，行业出清加速。]</p><p>如果说需求端回答了“行业还有没有增长”，那么锂电产业链2026年三季报回答的就是“增长落在了谁口袋里”。</p><p>从表面数据看，增长是明确的。据Wind数据，锂电池行业108家成分股（成分股所属行业涉及材料、设备、电池、化学品等）2026年前三季度合计实现营业收入23607.46亿元，同比增长32.54%；归母净利润1807.95亿元，同比增长69.11%；扣非后归母净利润1634.37亿元，同比增长72.35%。销售毛利率算术平均19.62%，较上年同期提升2.66个百分点。</p><p>进一步来看，锂电行业内部分化明显。108家成分股实现归母净利润增长的公司达75家，占比69.44%；下滑公司有33家。2026年前三季度，板块整体归母净利润增加685.73亿元，其中利润规模前20家公司贡献559.77亿元归母净利润增量，占板块整体归母净利润增量的81.63%。</p><p>在锂电产业链细分赛道，依据申万行业分类的电池行业的龙头公司地位进一步固化。据上市公司三季报披露，龙头宁德时代前三季度实现营收4421.37亿元，同比增长56.19%；归母净利润645.30亿元，同比增长31.60%。亿纬锂能前三季度营收733.90亿元，同比增长63.08%；归母净利润52.40亿元，同比增长86.11%。科达利前三季度实现营收149.78亿元，同比增长41.25%；归母净利润15.27亿元，同比增长28.87%。其中，宁德时代和亿纬锂能业绩合计占申万电池行业总利润的89.63%，相比2025年同期（87.63%）提升了两个百分点。</p><figure><img src="assets/site/m/202611261795680066674133.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>也就在同一环节，仍有多家公司业绩进一步下滑或亏损，比如欣旺达前三季度归母净利润同比下滑56.37%，国轩高科归母净利润同比下滑66.48%，珠海冠宇归母净利润亏损1.67亿元，孚能科技归母净利润亏损扩大至5.98亿元……整体来看，这些公司业绩下滑或亏损的主因是消费电子需求承压、汇兑损失扩大及信用减值计提增加、公允价值变动收益同比减少等。</p><p>材料环节的盈利修复则呈现结构性差异。三季报显示，锂电隔膜龙头恩捷股份同比大幅扭亏。2026年前三季度实现营业收入142.26亿元，同比增长49.07%；归母净利润达17.94亿元，同比增幅高达2178.80%。从原因看，核心驱动力为销量提升与售价企稳，毛利率显著改善。2026年前三季度，公司销售毛利率为32.51%，相比2025年同期数据提升了16个百分点。</p><figure><img src="assets/site/m/202611261795680067349299.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>恩捷股份在业绩说明会上表示，未来几年内，随着动力电池、储能电池需求的增长以及更下游包括交通领域、算力领域等对绿色能源、稳定能源的需求，锂电池产业链的市场容量仍将保持稳定增长，同时隔膜行业扩产周期相对较长，产能难以短期内释放。公司的扩产计划以及投产节奏会根据下游需求合理安排，会密切关注下游需求变化情况，以合理布局产能，满足下游客户需要，同时努力修复盈利，稳定市场份额，提升市场竞争力。</p><p>恩捷股份明确指出，“当前行业仍处于供需相对紧平衡的状况，预计2027年隔膜售价有望保持向好趋势，后续走势需结合供需关系进行判断。”据2026年半年报数据，锂电池隔膜收入贡献在其营收中占比达87.88%。</p><p>同在隔膜赛道的中材科技，2026年前三季度实现营收256.68亿元，同比增长18.28%；归母净利润达19.10亿元，同比增长29.06%；扣非净利润17.27亿元，同比增长44.24%。对于业绩的增长，中材科技在三季报中透露，“报告期内，公司玻璃纤维业务、锂电池隔膜业务量价齐升，带动公司营业收入、归属于上市公司股东的净利润、归属于上市公司股东的扣除非经常性损益后的净利润及每股收益同比实现增长。”半年报数据显示，锂电池隔膜收入贡献在其营收中占比达13.41%。</p><p>在锂电行业上游的锂盐赛道，2026年迎来拐点。资料显示，因2021年—2022年锂价暴涨，大量资金涌入上游，新增产能集中在2023年、2024年释放，与此同时，新能源汽车补贴退坡，储能增长不及预期，下游各环节都在累库。行业也从卖方市场转为买方市场，锂盐公司业绩出现大幅下滑甚至大幅亏损。比如锂盐龙头天齐锂业和赣锋锂业2024年就分别亏损了79.05亿元和20.74亿元。</p><p>2025年6月，锂价见底，相关锂盐公司的2025年三季度业绩出现止跌，2025年四季度到2026年一季度，利润逐步回暖且加速。2026年三季报数据显示，龙头公司天齐锂业净利增长30.14倍，赣锋锂业净利增长了195.41倍。此外，融捷股份、永兴材料的业绩也分别增长了9.26倍和1.59倍。不过，随着10月中旬碳酸锂期货主力合约一度跌破11万元/吨，现货价格同步回落，对锂盐相关公司的第四季度业绩预期带来一定负面影响。</p><p>平安证券在锂电三季报总结中指出，营收方面，2026年第三季度，正极材料、电解液、集流体和锂盐环节营收同比增速领先；毛利方面，2026年第三季度电解液、隔膜、集流体和正极材料环节单季毛利同比增长较快，增速超过100%；环比来看，集流体、隔膜和结构件毛利环比仍有亮眼表现。毛利率方面，隔膜、集流体环节毛利率同环比正增长，盈利改善较为亮眼。净利方面，正极材料、电解液、集流体环节第三季度单季归母净利同比增长较快，增速超过100%；环比来看，电池、正极、前驱体、锂盐和设备环节归母净利润环比回落。单季度归母净利率来看，隔膜、电解液环节归母净利率较为领先。合同负债方面，隔膜、锂盐、集流体、辅材、锂电设备环节第三季度末合同负债同比增速较高，且超过前三季度收入增速，在手订单较为饱满，后续仍有进一步释放业绩的空间。</p><p>平安证券认为，锂电结构性机遇仍可期，优选供需格局更优的细分赛道，以及新技术方向相关机会。其中，电芯环节，推荐市场地位领先、海外业务布局完善的宁德时代；圆柱电池环节新场景新技术有望放量，建议关注亿纬锂能和蔚蓝锂芯；材料环节，结构件营收健康增长、盈利能力优良，建议关注金杨精密；隔膜供需偏紧、毛利率连续三季增长，建议关注参与者恩捷股份、星源材质；设备环节，参与者在手订单饱满，固态电池技术革新有望带来增长弹性，建议关注先导智能、利元亨、海目星、逸飞激光。</p><p>[取消强制配储与出口退税退坡倒逼市场化转型，消费税分技术征收加速尾部产能出清。]</p><p>2026年，锂电行业的政策环境发生了明显转变，补贴刺激与普惠式扶持的时代宣告结束，取而代之的是一套精细化的分类筛选机制。多项政策在同一年度的密集落地，将整个锂电产业链从粗放的规模扩张，推向了以技术、能耗和成本为标尺的分类淘汰阶段。</p><p>储能端的收益模式重塑最为彻底。136号文取消强制配储要求，国内储能行业的驱动力完成了从政策指令向市场化交易的过渡。独立储能电站、电力现货交易、容量补偿机制以及面向AI数据中心的配储需求，共同构成了多元化的收益结构。</p><p>中信证券研判，随着136号文取消强制配储，国内储能商业模式由政策驱动向市场化驱动转变，从新能源配储转向独立储能，市场化需求打开天花板。“预计2027年国内储能装机同比增长30%—40%，保持高速增长。”</p><p>算电协同的推进，则进一步拓宽了大型储能与源网荷储一体化的物理空间。今年10月30日，国家能源局举行季度例行新闻发布会。据发布会介绍，随着人工智能快速发展，未来算力用电需求将持续攀升，算电协同将会持续深化。预计“十五五”时期，全国算力用电量年均新增1000亿千瓦时以上，到2030年将达到8000亿千瓦时，占全社会用电量的6%左右。</p><p>此外，绿电直连作为算电协同的重要实现路径，通过专用供电线路就近向算力负荷供应绿电，在满足算力中心低碳用能需求的同时，促进能源消费模式变革。据国家能源局数据，截至9月底，全国已有24个省份发布配套文件，各地已批复算力设施绿电直连项目12个，占已批复绿电直连项目比例超10%。政策导向十分明确：具备精细化项目内部收益率测算能力的系统集成商将胜出，而单纯依赖压低电芯价格抢夺订单的模式将难以为继。</p><p>在算电协同之外，出口退税率的调整更是直接改写了海外竞争的底层逻辑。今年年初，财政部、税务总局披露了《关于调整光伏等产品出口退税政策的公告》，光伏、电池等产品清单随公告发布。公告称，自2026年4月1日起至2026年12月31日，将电池产品的增值税出口退税率由9%下调至6%；2027年1月1日起，取消电池产品增值税出口退税。</p><p>交银国际研报指出，短期看，退税减少直接推高了企业出口成本，在当前行业竞争加剧背景下进一步压缩了利润空间，并在政策落地前的窗口期内引发“抢出口”潮，导致短期订单集中释放及原材料价格波动。长期看，出口退税率下调有助倒逼锂电行业转型升级，通过削弱低价竞争的生存土壤，加速淘汰靠价格战生存的落后产能，引导锂电行业从“内卷”走向技术创新与高质量发展，进而提升头部企业的市场集中度并优化中国锂电产业的全球竞争力。</p><p>面对税率的调整，锂电产业链龙头也在积极调价应对。亿纬锂能就产品价格调整发出通知：自2026年9月1日起，公司及相关子公司国内销售的锂原电池、锂离子蓄电池产品将在原不含税供货价格基础上加征2%消费税；湖南裕能宣布自8月1日起，全系列磷酸铁锂产品价格统一上调2000元/吨；易事特宣布全系列产品调价，涨幅10%至25%，8月1日后新增订单执行新价格；英飞源表示，将根据不同产品线原材料成本的实际变化，与客户逐一协商调价；汇川技术自8月30日起对储能变流器、变流升压一体机、储能集成系统等数字能源产品调价，整体涨幅5%至15%。</p><p>在锂离子蓄电池自2026年9月1日起按2%的税率征收消费税、2027年9月1日起按4%征收的同时，下一代技术路线固态电池、钠离子电池、燃料电池等,在2028年12月31日前仍继续享受免征待遇。这一规定意味着，税收工具对电池技术代际做出了明确切割——传统液态锂电进入纳税期，而新技术仍有三年政策红利期。</p><p>征收2%至4%的税率,对于电池企业而言本身并不致命，但叠加出口退税清零的双重作用，将大幅压缩二三线厂商向下游顺价的空间。反观钠电池与固态电池，则等同于拿到了一份为期三年的免税红包，商业化窗口被强行拉宽。</p><p>2026年9月，工业和信息化部等七部门联合印发了《新型电池产业发展“十五五”规划》，进一步明确量化指标——到2030年全固态电池需初步实现规模化应用，长寿命锂电池循环寿命须达到15000次，头部企业产品缺陷率控制在PPB级别。这份规划本身就是一张严苛的筛选表，达不到循环寿命与缺陷率门槛的产能，连参与下一阶段竞争的入场券都无法拿到。</p><p>总之，从年内政策推出节奏看，监管层的意图已十分清晰：监管层不再依赖补贴去刺激装机总量，而是动用税收、退税、能耗、标准四把尺子逐一丈量企业成色。头部企业依靠成本管控、技术溢价与海外本地化产能，能够有效消化政策带来的成本上升；而尾部企业在退税清零、消费税开征与能耗约束的三重挤压下，出清节奏将显著加快。</p><p>[固态电池中试线密集落地设备先行，钠电成本逼近平价进入商业化拐点，技术溢价显现。]</p><p>液态锂电的能量密度与安全边界正在逼近物理天花板，技术路线的分化已成为下一阶段锂电产业价值重新分配的主变量。</p><p>资本市场对固态电池、钠电池等方向的关注度持续升温。在今年6月下旬市场整体进入调整期之前，固态电池、钠电概念股表现出色。比如固态电池概念股泰坦股份、铜冠铜箔、华正新材等在今年6月20日之前的阶段涨幅均在3倍以上，而钠电池概念股科翔股份、圣阳股份、远东股份等公司则在5月中旬之前的阶段涨幅达到1.5倍以上。</p><figure><img src="assets/site/m/202611261795680067445287.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>目前来看，固态电池正处在样品走向量产验证的阶段。《新型电池产业发展“十五五”规划》明确了产业核心升级方向，提出到2030年全固态电池初步实现规模化应用的核心目标。伴随顶层政策定调，固态电池技术演进路径愈发清晰，产业化节奏持续提速。</p><p>汉鼎智库判断，2026年至2030年全球固态电池市场年均复合增长率将高达63%，赛道增长动能强劲。其指出，半固态电池率先实现规模化放量，全固态电池市场同步快速崛起，预计到2030年，全球固态电池整体市场空间将达到2332亿元。</p><p>研究机构EVTank联合伊维经济研究院共同发布的《中国固态电池行业发展白皮书(2025年)》也预测，到2030年全球固态电池出货量将达到614.1GWh，其中全固态的比例将接近30%。</p><p>公开信息显示，当前国内头部电池企业加速布局固态电池产能，中试线密集落地，产业化进程持续提速。比如，宁德时代宜宾全固态中试线已通线，首批样品能量密度突破500Wh/kg，规划2027年启动小批量生产；比亚迪重庆璧山基地首期20GWh量产线于2026年第三季度开工建设，预计2027年前后实现千台级示范装车；国轩高科新一代金石全固态电池能量密度突破400Wh/kg，整车续航里程超1000公里，公司首条0.2GWh中试线已建成，2GWh量产线建设稳步推进，并已对接多场景客户。</p><figure><img src="assets/site/m/202611261795680067441761.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>不过，从超额收益角度看，目前固态电池最大受益人并不是电芯厂商，而是在“卖铲人”设备厂商。国泰海通证券指出，固态电池中试及量产线建设加速推进，带动了干法电极、等静压、叠片等新工艺装备需求放量，头部电池客户已启动GWh级量产线招标，订单逐步落地。比如设备厂商先导智能三季度以来持续斩获头部客户订单，订单覆盖干法电极、转印、固态叠片、等静压等核心工艺设备；纳科诺尔布局干法成膜、转印复合、锂金属负极成型、超高压等静压四大核心工艺，均实现技术突破与工程化验证。据2026年三季报数据，先导智能2026年前三季度实现营收128.70亿元，同比增长23.29%；归母净利润达15.88亿元，同比增长33.89%。纳科诺尔营业收入同比增长30.35%至9.06亿元。</p><p>国泰海通证券研报还指出，固态电池材料端也进入配套验证与放量窗口期。上海洗霸百吨级硫化锂产线已完成调试；厦钨新能高纯度硫化锂材料进入试生产阶段，已实现连续化稳定制备，通过多家头部客户评测验证，同时其高容量固态正极材料已实现稳定批量供货。</p><p>在固态电池产业快速发展下，固态电池板块的57家成分股今年前三季度多数实现营收或利润增长。数据显示，2026年前三季度实现营收增长公司达50家，占比87.72%；实现归母净利润增长公司达42家，占比73.68%。其中，生产正极活性材料的鹏辉能源前三季度业绩增长了928.81%，生产固态电解质的多氟多业绩增长658.72%，生产固态电池干法物料纤维化混合设备系列的金银河业绩增长了122.42%。</p><p>与固态电池类似，钠离子电池目前也进入产业化落地的实质阶段。标志性事件是，2025年,宁德时代发布钠离子电池品牌“钠新”，并于2026年明确规模化量产时间表。在2026年“超级科技日”发布会上，宁德时代首席科学家、中国工程院院士吴凯在发言中表示，对于钠离子电池，目前公司已经解决了制造环节的核心问题，年内大规模量产。</p><p>对于钠电池的进展情况，五矿证券指出，钠电池已完成0—1的产业化，正在逐步开启1—10产业化。“立足于能源安全和未来经济性平价优势，钠电有望重塑能源金属‘第二曲线’，具备较大市场空间的潜力。”</p><p>据中关村储能产业技术联盟数据，截至2026年7月，全国34家企业布局了45个钠电电芯产能基地，总规划产能293.7GWh，其中已投运产能25.2GWh，在建及规划产能268.5GWh。另据EVTank发布的《中国钠离子电池行业发展白皮书（2026年）》，中国钠电2030年出货量预计将达到435GWh。</p><p>不过，钠电池虽然具备资源与成本、安全性、低温与倍率性能三大优势，但其能量密度仍存在先天天花板，目前量产的钠电芯能量密度约100Wh/kg—175Wh/kg，与磷酸铁锂电池尚有差距，明显低于三元锂电池，后两者电芯能量密度分别约为120Wh/kg—200Wh/kg、200Wh/kg—300Wh/kg。也正因钠电池“三长一短”的特征，决定了其定位是锂电的“补充者”，而非颠覆者。</p><p>在场景应用上，储能目前是钠电池最大的应用市场，其长循环、高安全、宽温域与资源自主四大优势与储能需求高度契合。公开资料显示，钠电储能已实现从兆瓦时级示范向百兆瓦时级商业化项目、从混合储能向独立采购的跨越。2024年6月，全球首个百兆瓦时级钠离子储能项目——中国大唐集团有限公司（以下简称“大唐”）湖北100MW/200MWh钠离子新型储能电站一期工程（50MW/100MWh）投运，选用185Ah大容量钠电芯；2026年1月，洪湖100MW/200MWh钠电储能示范项目一期通过竣工验收。</p><p>因配套尚不成熟，钠电池系统成本目前仍比磷酸铁锂高。据GGII数据，2025年钠电池价格约为0.45元/Wh，同期锂电价格约0.564元/Wh；伯恩斯坦数据显示，钠电芯成本2025年从75美元/KWh大幅下降24%至57美元/KWh；2026年一季度，头部企业钠电芯成本已降至0.35/Wh—0.40元/Wh，与二三线磷酸铁锂电芯价格基本持平。GGII预计，2026年钠电池电芯成本有望降至0.4元/Wh以内。</p><p>对于钠电池，研究机构普遍将2027年视为“锂钠平价”的关键节点。比如伯恩斯坦预计,钠电成本2026年将低于三元电池，2027年低于磷酸铁锂，并最终形成15美元—20美元/KWh的成本优势。中信建投也给出判断：2026年底，头部钠电厂商有望实现锂钠平价；2027年，钠电进入平价放量阶段。瑞银的预测也指向同一个时间窗口——2027年电芯成本平价，2028年电池包成本平价。</p><p>值得一提的是，钠电池产业端的订单放量已经在路上。2026年4月宁德时代与海博思创签订3年60GWh钠电储能订单，创全球最大钠电储能单笔订单纪录，中科海钠储能方面在谈订单亦超500MWh。据起点研究院（SPIR）预测，2030年全球储能钠电池出货规模有望达580GWh。此外，AI数据中心（AIDC）配储也成为新兴场景，厦门海辰储能科技股份有限公司、亿纬锂能均已公布钠电在AIDC场景的应用方案并着手建设产能。</p><p>国金证券指出，钠电行业市场规模有望自2025年20亿元增长至千亿元以上，行业进入高速增长通道。从需求结构拆分来看，2027年轻型动力/储能/乘用车动力/数据中心领域需求将分别达到15GWh/29GWh/13GWh/1GWh，对应占比26%/50%/22%/2%，行业需求结构将由轻型动力主导切换为储能引领；中长期维度，乘用车动力市场有望接力实现放量；数据中心领域虽当前基数最小，但具备较高的增长潜力。</p><p>从行业发展节点来看，国金证券测算2026年—2028年全球钠电需求18GWh/59GWh/148GWh，CAGR达183%，2026年预计为产业化示范迈向规模化落地的关键商业化拐点，有望创阶段性增速峰值。其指出，钠离子电池已进入产业化落地与业绩兑现的关键窗口期，关注产业链中具备技术壁垒与头部客户优势的核心环节龙头：宁德时代、鼎胜新材、万顺新材、容百科技、当升科技等。</p><p>中银证券指出，当前钠电行业已进入GWh级产能建设阶段，正负极材料、电解液及集流体等关键环节持续完善，储能示范项目规模也由早期MWh级逐步向数十MWh乃至百MWh级演进。其指出，当前钠电行业仍处于产业卡位阶段而非盈利兑现阶段，竞争核心在于量产能力、客户导入能力及产业链协同能力。随着钠电产能逐步释放以及产业链降本持续推进，行业投资逻辑有望由预期驱动逐步转向兑现驱动。</p><p>其建议重点关注三类标的：一是具备先发优势并率先实现规模化出货的钠电电芯企业；二是受益于钠电放量、技术路线相对明确的正极材料和硬碳负极环节；三是具备客户资源和产业链协同优势、能够率先受益于产业化落地的关键材料企业。推荐宁德时代、亿纬锂能、欣旺达、鼎胜新材、当升科技、尚太科技、中科电气、圣泉集团（化工组覆盖）、星源材质、天赐材料、新宙邦，建议关注维科技术、普利特、传艺科技、多氟多、振华新材、恩捷股份、贝特瑞、元力股份、万顺新材等。</p><p>（本文已刊发于11月21日出版的《证券市场周刊》。文中提及个股仅为举例分析，不作投资建议。）</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-wd173306"><span class="m-cat">产业深度</span><h2>从网文IP到虚拟艺人：AI如何重排影视产业链的价值版图</h2><div class="m-meta">文 | 卓玛 · 2026-11-26 · 来源：证券市场周刊官网</div><p>微短剧及漫剧市场规模已达千亿元，逼近电影票房两倍。AI正沿IP、制作、平台三环节重排影视产业链：网文IP是源头，制作成本降八成，平台分账重构变现，原生AI艺人也已登场。</p><p>2026年以来，AI影视内容加速从概念验证走向规模化落地。AI剧漫剧供给爆发式增长，前8个月上线的43万部微短剧中，AI剧占比超九成；国内首部获公映许可的AI院线长片《三星堆：未来往事》也于10月登上大银幕。AI已深度渗透影视产业，但热闹之下，分化同样清晰——爆款仍依赖IP，商业化尚待验证。</p><figure><img src="assets/site/m/202611261795685374361934.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>财信证券研报表示，AI影视是当前值得重点关注的方向之一。一方面，微短剧已形成较为成熟的内容消费市场，用户规模与市场规模持续扩大，为AI生成内容的商业化提供了需求基础；另一方面，2026年下半年以来，AI视频模型在生成质量、长叙事及复杂场景控制等方面持续迭代，推动AI影视内容生产效率提升，AI短剧、漫剧及互动影游等新兴内容形态加速发展。财信证券认为，在需求增长与技术进步的共同推动下，AI影视有望成为传媒板块的重要产业催化方向。</p><p>事实上，微短剧市场规模与用户规模正持续扩大。据DataEye研究院发布的《2025年微短剧行业数据报告》，2025年中国微短剧及漫剧市场规模达1000亿元，同比增长98%，而同期全国电影总票房为518.32亿元，微短剧及漫剧的市场体量已接近电影票房的两倍，DataEye研究院预估2026年中国微短剧及漫剧的市场规模将达1210亿元，同比增长21%。在市场规模持续扩张的同时，微短剧的用户基础也进一步扩大，截至2025年6月，全国微短剧用户规模已达6.96亿，占网民总数的近七成。</p><p>而AI剧漫剧是微短剧市场的重要增量。据DataEye研究院发布的《2026上半年国内AI剧漫剧数据报告》，预估2026年国内AI剧漫剧市场规模达400亿元，同比增长138%。截至2026年上半年末，国内AI剧漫剧的核心及泛用户规模呈现井喷态势，预计用户规模已突破6亿，到2027年初，AI剧漫剧用户规模有望达7亿量级，成为主流互联网内容载体。</p><p>国泰海通证券在研报中表示，随着AI视频模型持续升级、制作成本下降及优质内容供给增加，预测2027年—2034年AI剧收入渗透率有望由40%逐步提升至65%，2034年AI剧漫剧市场规模有望达2600亿元，2027年—2034年的CAGR（复合年均增长率）约为24.2%。AI视频正由短剧向精品长剧及电影延伸，内容供给有望持续扩容。</p><p>财信证券则在研报中表示，AI影视兼具成熟的内容消费市场与技术迭代带来的供给创新，值得重点关注。从产业端看，短剧市场规模及用户规模持续扩大，红果、微信等头部互联网平台加大内容分发与流量布局，为短剧行业提供较为稳定的消费需求基础。供给端，AI视频模型持续迭代，推动内容制作成本与周期下降，AI剧漫剧供给快速扩张，内容形态向AI长剧、院线电影及互动影游延伸，行业有望向精品化生产及多元化商业变现发展。</p><p>从产业链的角度看，AI视频产业链可拆解为IP/剧本、制作、平台/分发三个环节。</p><p>据了解，IP可分为内容类IP和形象类IP两大类，而内容类是IP市场的核心，包括文学、影视、动漫、游戏等，其中文学IP（网文）是改编的源头。据《“网络文学IP重塑文化产业生态”2025年网络文学IP转化报告》显示，2025年国内网络文学IP改编市场整体规模约4000亿元，同比增长25%，网络文学IP在微短剧、长剧、动漫、实体书出版和有声行业的内容贡献占比分别为70%、60%、70%、50%和40%。国泰海通证券在研报中表示，随着AI重塑内容产业生产流程，IP改编速度进一步提升，驱动行业进一步扩容。</p><p>以阅文集团为例，该公司汇聚了业内最庞大的IP储备、深厚的内容创作生态、并以AI作为强力加速器。2026年中期报告显示，阅文集团上半年在夯实影视、动画等传统优势的同时，积极布局短剧与AI漫剧新赛道，短剧与AI漫剧业务上半年实现收入超4.3亿元，同比增长2.3倍，占IP运营收入的27%，并推动整体IP运营收入同比增长42%。短剧方面，阅文集团上半年推出超90部作品，爆款率为市场平均水平的四倍，同时赛道布局实现男女频均衡发展，并建立了可规模化的爆款IP系列化短剧开发模式。AI漫剧方面，公司改编了超1000部在线文学作品，其中46部突破1亿播放量，367部突破1000万播放量。公司表示，这些成果都依托了自身丰富的IP储备库、强大的创作者生态以及深厚的IP全产业链开发能力。</p><p>除网文IP外，影视化的经典IP改编也得以提效。上海电影的控股子公司上影元承担公司IP全产业链开发运营职能，统筹内容孵化与商业转化，拥有《大闹天宫》《葫芦兄弟》《黑猫警长》《中国奇谭》等60余个国民级经典IP。上海电影2025年年报显示，2025年8月2日，由上影元担任主出品方之一的动画电影《浪浪山小妖怪》在国内上映，该片作为公司首个“内容投资+发行放映+IP运营”全链项目，合作品牌60余家，授权衍生+自研文创产品超800款，衍生品销售金额突破2.5亿元，终端消费GMV超25亿元。2026年上半年，上海电影推动AI、XR、MLED技术深度赋能主业，联合京东科技布局“IP+AI智能硬件”赛道，举办瓦卡奖AI创意大赛，构建创意到产业的转化通道。</p><p>事实上，AI对影视行业的改变主要在制作端，AI技术将传统影视基地拍摄的分镜头，转为用多模态模型直接生成，从而大幅缩短制片流程，降低生产成本。</p><p>国泰海通证券研报显示，从内容制作的角度来看，AI视频制作方经历了三个演进阶段。</p><p>首先是2023年—2024年的技术探索期。比如博纳影业早在2023年底就设立了人工智能领域内部孵化业务主体——AIGMS制作中心，聚焦AI影视技术研发与内容制作。2024年暑期，由博纳影业出品并制作的国内首部AIGC生成式12集科幻短剧集《三星堆：未来启示录》在抖音上线，全网共获得1.6亿次播放总量，最高时跻身抖音短剧热度榜第二名。博纳影业表示，这部AIGC短剧是公司在AI视频大模型与影视产业深度融合下的重要实践成果，标志着在影视科技赋能的行业浪潮下，公司已率先开辟出“AI+影视”战略布局的全新赛道。</p><p>值得一提的是，博纳影业出品的“东方超写实灵智共创长篇电影”《三星堆：未来往事》已于10月23日在中国大陆上映，公司称这是“国内首部AI深度全流程参与的院线动画电影”。不过据灯塔专业版数据显示，截至11月19日，已上映28天的这部“以三星堆古蜀文明结合科幻叙事”的AI电影，仅累计收获185.9万元的票房，而电影主创曾对外透露这部电影的实际投入成本在“千万元量级”。</p><p>事实上，博纳影业也在2026年半年报中坦承，公司AI影视剧业务目前仍处于业务发展的早期阶段，相关技术路径、商业模式及市场接受度尚需持续验证。博纳影业2026年半年报显示，公司上半年实现营业收入4.58亿元，同比减少31.90%；实现归母净利润-1.69亿元，同比减亏84.00%。其中AI影视剧业务上半年实现收入193.23万元，占总营收的0.42%。</p><p>AI视频制作方的第二个演进阶段是2025年的AI短剧产能爆发。国泰海通证券在研报中表示，随着Seedance 2.5等AI工具的出现，AI通过替代部分演员、场景搭建及实景拍摄环节，使行业整体制作成本由过去的30万元/部降至5万元/部，不但降低了制作成本，还缩短了制作周期，显著提升了效率。基于此，行业迎来产能释放，据国新办发布会披露，2026年前8个月共上线微短剧43万部，是2025年全年的13倍，其中AI剧占比超九成。</p><p>而2026年至今，是AI视频制作方转向专业化和精品化的阶段。国泰海通证券在研报中表示，随着供给激增，竞争愈发激烈，倒逼供给品质提升。制作方的核心竞争力从“能不能做AI内容”转向“能不能做出高质量AI内容”。在2025年国内微短剧TOP100爆款中，89%来自正版文字IP改编，纯AI原创内容几乎很难成为系列爆款，原因是成熟网文自带完整世界观、海量剧情储备和稳定的人物设定，高度适配AI工业化批量生产和分季长线运营，能有效规避原创剧本剧情单薄、无法持续更新的痛点。</p><p>在完成IP开发和内容制作后，AI影视剧也就来到了内容分发和商业化环节。</p><p>不论是传统真人影视剧还是AI剧，平台都是内容分发与商业化的主要渠道。据了解，AI剧主要通过长视频平台、短剧APP及海外发行平台触达用户，并通过广告、会员订阅、单集付费及内容分账等方式实现商业化。国内外平台依托已有用户基础和发行渠道，持续拓展AI剧内容供给。</p><p>依托字节跳动的流量推荐及番茄小说IP资源，红果短剧以免费观剧、广告变现和内容分账为主要商业模式，覆盖AI仿真人剧、2D及3D漫剧等内容形态，已在免费赛道形成断层领先优势。据QuestMobile数据，2026年7月—8月，红果免费短剧月活跃用户数约4.03亿，日活跃用户数约1.77亿，2026年第三季度月人均单日使用时长约151分钟。同时，据DataEye研究院数据，2026年上半年，红果漫剧累计上榜作品超1800部，3D漫剧热度占比由1月的3%提升至6月的39%。国泰海通证券表示，平台通过内容分账、流量推荐及现金激励吸引制作方持续供给，依托庞大的用户规模和广告变现能力，有望推动AI剧内容发行及商业化规模增长。</p><p>面对字节系的竞争，腾讯控股也在微信生态开辟了AI剧分发新渠道，于2026年推出“绿泡泡短剧”微信小程序，涵盖真人短剧、AI仿真人剧及漫剧等内容形态，同样采用免费观剧、广告变现的模式，可通过微信小程序、视频号及社交分享等渠道触达用户，并通过联合发行引入第三方内容。据微信开放平台发布的公告显示，2026年10月16日至12月31日期间，符合条件的优质新剧最高可获得90%现金分成及10%广告金激励。国泰海通证券表示，依托微信用户基础和社交传播能力，绿泡泡短剧有望成为AI剧重要的增量分发渠道。</p><p>此外，同真人剧一样，当下也出现了原生的“AI艺人”。比如10月12日，芒果超媒旗下的芒果TV发布了程渡、方屿、林恩娜、戚许、展颜5位原生AI艺人，这些AI艺人由其AIGC创新内容中心与丽泽影业联合打造。同时，芒果TV也在两天后的10月14日，几乎同步推出了由这5位AI艺人参演的6集AI仿真人剧《了不起啊朋友》，第一季在芒果TV独播。目前五位AI艺人均已开设带“AI艺人”标识的社交账号。而华策影视也推出了由陆珩、夏明哲、江亦辰、林乔、ZENO五人组成的AI偶像男团MO:V墨伍，并于9月26日在官方视频频道发布了首支MV。</p><p>中信建投证券在研报中表示，目前业内对“原生AI艺人”并没有严格定义，该机构认为，原生AI艺人是由生成式AI制作，将持续出演内容为主的虚拟角色，而近期所推出的AI艺人的共性是AI参与其形象、声音及表演画面的生成，并固定个人形象，创作团队负责角色设定、作品制作和账号运营。</p><p>企查查信息显示，广州我的影视文化传媒有限公司（以下简称“我的影视”）的行政处罚决定日期为2026年11月13日，因“医疗广告违法行为”被广州市番禺区市场监督管理局罚款6.82万余元。据了解，我的影视是原生AI艺人“方桃子”的运营方，方桃子曾因其主演的《被裁掉的女孩》走红。违法事实显示，我的影视为广告主制作并在自制虚拟人物“方桃子”账号上发布“NUTNUTLOOK坚果力”美瞳产品的广告视频，视频中虚拟人物“方桃子”宣称“我的美瞳戴了一天，都很舒服”“因为这个美瞳做了高光定轴，可以放心眨眼”等主观体验感受。</p><p>北京广告协会明星代言规范工作委员会副主任委员吴纯勇对本刊表示，从产业升级的角度看，AI技术对影视行业的影响是多维度的，但AIGC生成的虚拟形象用于广告代言则存在明确的法律边界。根据《中华人民共和国广告法》（以下简称《广告法》）第二条的相关规定，广告代言人“是指广告主以外的，在广告中以自己的名义或者形象对商品、服务作推荐、证明的自然人、法人或者其他组织”，而AI虚拟人物不属于上述主体，无法作为独立代言人。同时，《广告法》第三十八条要求广告代言人“不得为其未使用过的商品或者未接受过的服务作推荐、证明”，AI虚拟形象客观上无法真实接受商品或服务，其作出的推介可能被认定为虚假广告。此外，依据《广告法》第四十六条及《三品一械广告审查管理暂行办法》，药品、医疗器械、保健食品、特殊医学用途配方食品等“三品一械”广告，须在发布前经广告审查机关审查，未经审查不得发布。</p><p>而针对虚拟人物接广告这一新兴现象，吴纯勇对本刊表示，这需要整个产业链共同研究其合理合法合规的发展路径。比如行业协会可发挥桥梁作用，牵头组织各方探讨，通过制定自律公约、团体标准或行业规范，逐步推动形成更高层面的管理细则，引导新技术产业健康发展。事实上，就在10月，协会已围绕明星广告代言与网络直播带货的合规边界等内容召开座谈会，重点探讨代言自律及乱象治理，未来计划推进相关标准制定。</p><p>（本文已刊发于11月21日出版的《证券市场周刊》。文中提及个股仅为举例分析，不作投资建议。）</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div class="article-full" id="full-wd201909"><span class="m-cat">看市场</span><h2>九阳股份大涨400%之后，下一只已经在接力！</h2><div class="m-meta">文 | 水岸 · 2026-11-26 · 来源：证券市场周刊官网</div><p>有人说，现在的A股没有机会，有人回应，没买九阳股份吗？有人又回应，你还敢买九阳股份？不怕是最后的接盘侠？从8月25日低点至今，九阳股份已大涨超400%，成为A股绝对的人气龙头，但这背后，是资金的高度博弈。</p><p>11月26日的市场，有更多类似“九阳股份”的高投机标的出现，一些更是短短几日即股价接近翻倍。此外，一些科技股也开始在出现拐点后继续反攻，如华胜天成、中京电子等。眼下的A股，“熬着”之外，并不是没有机会。在护盘资金“逢低即托底”下，大底部到底快到了没有？大反弹会不会一触即发？</p><figure><img src="assets/site/m/202611261795695295617653.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>最近的行情，演绎了很多次“信心没了，但又快速回来了”的行情。今天，指数小幅高开后一度震荡走低，但2点20分左右的一波“护盘式”突然拉升，创业板等均快速由绿翻红，被夺走的信心好似又重新回归。</p><p>在盘中大转折出现之后，一些个股受到资金重点增仓，九牧王千万级大单进场，股价一度直线拉升超7%，风语筑、盘龙药业、金新农等一众公司的股价也均启动了快速拉升。</p><p>在有信心与没信心之间横跳，已经成为常态。A股、美股等，全球各大主要指数似乎在当前都已经进入了“需要信心修复”期。昨天的美股，深“V”反转，前两个小时“慌张”，主要科技股齐创新低，两个小时之后，信心开始递增，一众科技龙头普遍触底反弹，上市不久的Anthropic由一度大跌超9%变为上涨1%。</p><p>进一步来看，眼下的A股，“与其悲观，不如乐观”的观点开始不断出现，“之前没卖的股，现在再割已经没有必要”的声音也屡见不鲜。因为很多个股也正在走“不再创新低，转为反弹”的行情，如科技股中的中际旭创、胜宏科技、寒武纪、金禄电子、盛合晶微以及华胜天成等。</p><p>盛合晶微，有半导体、存储芯片以及华为算力等概念，11月3日创出新低后随即连续展开反弹，至今已经上涨近40%（见图1），11月26日一度收出“20cm”涨停后开板；华胜天成为“V”形反弹，11月2日创新低，至今已上涨超70%（见图2）。</p><figure><img src="assets/site/m/202611261795695295102655.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><figure><img src="assets/site/m/202611261795695295651717.jpg" alt="" loading="lazy" decoding="async" width="900" height="500"><figcaption>图：证券市场周刊</figcaption></figure><p>今年6月的主升行情中，恰是危险时，因为那时“几乎找不到看空的人”，当“几乎找不到看多的人”的时候，或许就离大反转已经不远了。</p><p>11月26日盘中大反转，各大指数均收出下影线，且很多板块与个股均快速“回血”。这是否是一个或将反转或探底的信号？历史上的大底部又都是怎么出现的？哪些信号意味着行情真的要启动了？</p><p>A股“炒名字”的现象已经持续了一段时间，从“羊”“阳”谐音的九阳股份，到“好”字辈的好当家，再到跟风且密集涨停的“金”字辈个股，热度仍在延续。</p><p>好当家，主营业务为水产养殖，公司股价竟在近期收出多个涨停，11月25日-11月26日连收2个“10cm”涨停，自10月下旬的低点以来已接近翻倍。尽管其已经在11月24日发布了股价异常波动公告，仍然继续大涨。</p><p>今天，大面积涨停的炒名字概念落到了“金”字辈。金三江以“20cm”涨停位列今天全市场涨幅榜第一，金百泽一度“20cm”涨停但之后开板。此外，金正大、金健米业、金螳螂、金牛化工、金辰股份等均“10cm”涨停。</p><p>据不完全统计，A股当前仅名字开头带“金”的个股即超过百家，很多都在11月26日走出大涨行情（见附表）。</p><p>上述“金”字辈个股的一个明显且相似的特征即多属于中小市值，今天涨幅榜单第一的金三江市值仅为26亿元，上述表格中的17只标的平均市值仅为57亿元。这也反映了一个现状，减量资金博弈下，主力的重点目标多锁定为中小盘。</p><p>此外，一些个股不启动则已，一启动则连板，如金新农，11月26日上涨了6.39%，但11月20日-11月25日则走出了4连板。11月24日-11月26日，金牛化工也连续斩获3个“10cm”涨停。</p><p>再进一步来看，一些“金”字辈个股处在联动性强的主流板块中，且有基本面与业绩的加持，如上述提及的PCB概念股金禄电子。11月26日，股价大涨超19%，前三季度，其实现净利润1.86亿元，同比增长了202.21%。</p><p>也许是巧合，也许是资金的一种“默契”。单纯的“名字”炒作，一面是资金在“制造行情”，一面又是主线缺失下的一种投机。但回归投资的本质，短期上涨与长期价值两者之间并不能画等号。</p><div class="m-sources">本文已入库：周刊Agent 可引用本文回答问题，并作为内部采编观点校验的比对基准。</div><div class="risk">免责声明：证券市场周刊力求信息真实、准确，文章提及内容仅供参考，不构成实质性投资建议，据此操作风险自担。文中个股仅为举例分析，不做买卖建议。</div></div><div id="src-q1"><button class="source-card ripple" data-article="wd201909"><span class="source-thumb"><img src="assets/site/m/202611261795695295617653.jpg" alt="" loading="lazy" width="60" height="44"></span><span class="source-info"><span class="source-title">九阳股份大涨400%之后，下一只已经在接力！</span><span class="source-meta">文 | 水岸 · 2026-11-26</span></span><span class="source-score">匹配度 94%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button><button class="source-card ripple" data-article="qdy203406"><span class="source-thumb"><img src="assets/site/m/202611271795782728280317.jpg" alt="" loading="lazy" width="60" height="44"></span><span class="source-info"><span class="source-title">重大利好！类“9·24”行情再现！创业板大涨11%之后，A股下周还有大行情？</span><span class="source-meta">文 | 水岸 · 2026-11-27</span></span><span class="source-score">匹配度 90%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button></div><div id="src-q2"><button class="source-card ripple" data-article="qdy130330"><span class="source-thumb"><img src="assets/site/m/202611291795928558854491.jpg" alt="" loading="lazy" width="60" height="44"></span><span class="source-info"><span class="source-title">A股，明天又要数涨停板？</span><span class="source-meta">文 | 水岸 · 2026-11-29</span></span><span class="source-score">匹配度 96%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button><button class="source-card ripple" data-article="wbf150343"><span class="source-thumb">看市场</span><span class="source-info"><span class="source-title">A股跨年行情起点或已在眼前！</span><span class="source-meta">文 | 尚扬 · 2026-11-28</span></span><span class="source-score">匹配度 93%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button></div><div id="src-q3"><button class="source-card ripple" data-article="wbf150343"><span class="source-thumb">看市场</span><span class="source-info"><span class="source-title">A股跨年行情起点或已在眼前！</span><span class="source-meta">文 | 尚扬 · 2026-11-28</span></span><span class="source-score">匹配度 95%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button><button class="source-card ripple" data-article="qdy130330"><span class="source-thumb"><img src="assets/site/m/202611291795928558854491.jpg" alt="" loading="lazy" width="60" height="44"></span><span class="source-info"><span class="source-title">A股，明天又要数涨停板？</span><span class="source-meta">文 | 水岸 · 2026-11-29</span></span><span class="source-score">匹配度 86%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button></div><div id="src-q4"><button class="source-card ripple" data-article="qdy163128"><span class="source-thumb"><img src="assets/site/m/202611271795768229573371.jpg" alt="" loading="lazy" width="60" height="44"></span><span class="source-info"><span class="source-title">拆解9家券商2027年度投资策略会：1个字高频出现！</span><span class="source-meta">文 | 证券市场周刊 · 2026-11-27</span></span><span class="source-score">匹配度 95%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button><button class="source-card ripple" data-article="wbf150343"><span class="source-thumb">看市场</span><span class="source-info"><span class="source-title">A股跨年行情起点或已在眼前！</span><span class="source-meta">文 | 尚扬 · 2026-11-28</span></span><span class="source-score">匹配度 91%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button></div><div id="src-check"><button class="source-card ripple" data-article="qdy203406"><span class="source-thumb"><img src="assets/site/m/202611271795782728280317.jpg" alt="" loading="lazy" width="60" height="44"></span><span class="source-info"><span class="source-title">重大利好！类“9·24”行情再现！创业板大涨11%之后，A股下周还有大行情？</span><span class="source-meta">文 | 水岸 · 2026-11-27</span></span><span class="source-score">匹配度 94%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button><button class="source-card ripple" data-article="wd201909"><span class="source-thumb"><img src="assets/site/m/202611261795695295617653.jpg" alt="" loading="lazy" width="60" height="44"></span><span class="source-info"><span class="source-title">九阳股份大涨400%之后，下一只已经在接力！</span><span class="source-meta">文 | 水岸 · 2026-11-26</span></span><span class="source-score">匹配度 92%</span><span class="source-go">原文<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button></div></div>
+
+<!-- ===================== 周刊原创 ===================== -->
+<section class="section" id="articles">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">周刊原创</h2></div>
+    <div class="filter-bar" id="filterBar">
+      <button class="active" data-f="all"><span>全部</span></button>
+      <button data-f="市场"><span>看市场</span></button>
+      <button data-f="公司"><span>公司动态</span></button>
+      <button data-f="产业"><span>产业深度</span></button>
+    </div>
+    <div class="article-grid" id="articleGrid"><button class="article-card ripple" data-article="qdy093630" data-tag="看市场">
+    <div class="article-cover"><div class="ph">山鹰</div><span class="cat">看市场</span></div>
+    <div class="article-body"><h3>山鹰国际复牌一字板涨停 有望获同业资本、地方国资等多重支撑</h3><span class="excerpt">11月26日，山鹰国际（600567）复牌后股价一字板涨停，全天价格均为1.01元。盘口上，呈现典型的缩量涨停特征。成交额3559万元，换手率为0.57%。有市场人士表示，与之对应的是潜在买盘</span>
+      <div class="article-foot"><span>证券市场周刊</span><b>11-27</b></div></div></button><button class="article-card ripple" data-article="qdy130330" data-tag="看市场">
+    <div class="article-cover"><img src="assets/site/m/202611291795928558854491.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">看市场</span></div>
+    <div class="article-body"><h3>A股，明天又要数涨停板？</h3><span class="excerpt">“行情总在狂热中见顶，在低沉处反转”，这一内在规律在今年6月与最新都一一清晰上演。11月27日，市场突然大涨，主要指数走出了3%~14%不等的超级行情，当天，超5300只个股上涨，多达439只</span>
+      <div class="article-foot"><span>水岸</span><b>11-29</b></div></div></button><button class="article-card ripple" data-article="qdy131340" data-tag="看市场">
+    <div class="article-cover"><img src="assets/site/m/202611291795929168346718.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">看市场</span></div>
+    <div class="article-body"><h3>券商合并进入深水区，牌照、客户重叠难题待解</h3><span class="excerpt">中金吸收信达证券、东兴证券完成交割，券商并购转入深水区；多地国资系券商合并预期升温，牌照与客户重叠成关键掣肘。</span>
+      <div class="article-foot"><span>惠凯</span><b>11-29</b></div></div></button><button class="article-card ripple" data-article="qdy145402" data-tag="看市场">
+    <div class="article-cover"><img src="assets/site/m/202611271795762340688257.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">看市场</span></div>
+    <div class="article-body"><h3>1000亿元的第三批互换便利落地，修复A股估值体系</h3><span class="excerpt">11月3日，中国人民银行开展第三批证券、基金、保险公司互换便利（SFISF）操作：规模1000亿元，31家证券公司、基金管理公司参与投标，中标费率10个基点，期限1年，可视情展期。这是该工具自</span>
+      <div class="article-foot"><span>杨练</span><b>11-27</b></div></div></button><button class="article-card ripple" data-article="qdy162254" data-tag="公司动态">
+    <div class="article-cover"><div class="ph">二十</div><span class="cat">公司动态</span></div>
+    <div class="article-body"><h3>二十五载笃行不怠 常熟银行打造县域普惠金融鲜活样本</h3><span class="excerpt">11月28日，常熟银行迎来改制25周年。2001年的这一天，常熟市农村信用合作社联合社整体改制为常熟市农村商业银行（2004年8月更名为江苏常熟农村商业银行），成为新世纪农村金融体制改革首批三</span>
+      <div class="article-foot"><span>证券市场周刊</span><b>11-27</b></div></div></button><button class="article-card ripple" data-article="qdy163128" data-tag="看市场">
+    <div class="article-cover"><img src="assets/site/m/202611271795768229573371.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">看市场</span></div>
+    <div class="article-body"><h3>拆解9家券商2027年度投资策略会：1个字高频出现！</h3><span class="excerpt">每到年底，各大券商的年度策略会都会成为投资者关注的重点。</span>
+      <div class="article-foot"><span>证券市场周刊</span><b>11-27</b></div></div></button><button class="article-card ripple" data-article="qdy203406" data-tag="看市场">
+    <div class="article-cover"><img src="assets/site/m/202611271795782728280317.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">看市场</span></div>
+    <div class="article-body"><h3>重大利好！类“9·24”行情再现！创业板大涨11%之后，A股下周还有大行情？</h3><span class="excerpt">“当‘几乎找不到看多的人’的时候，或许离大反转已经不远了”。昨天的一个明确观点，开始在今天（11月27日）印证了，各大指数集体爆发，创业板大涨超10%……市场多头情绪拐点的信号已经越来越明确。</span>
+      <div class="article-foot"><span>水岸</span><b>11-27</b></div></div></button><button class="article-card ripple" data-article="qdy212025" data-tag="产业深度">
+    <div class="article-cover"><img src="assets/site/m/202611271795785575990893.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">产业深度</span></div>
+    <div class="article-body"><h3>IPO披露前瞻 | 宜科股份：国产工业传感器龙头，盈利与现金流表现是核心看点</h3><span class="excerpt">天津宜科自动化股份有限公司成立于2003年10月，注册于天津市西青经济技术开发区。公司是全国领先的工业自动化感知与互联产品及数智物联解决方案提供商，行业分类为仪器仪表制造业，本次拟在深圳证券交</span>
+      <div class="article-foot"><span>证券市场周刊</span><b>11-27</b></div></div></button><button class="article-card ripple" data-article="qdy213641" data-tag="公司动态">
+    <div class="article-cover"><img src="assets/site/m/202611271795786544619211.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">公司动态</span></div>
+    <div class="article-body"><h3>第二十届“水晶球”投资圆桌即将启动，上市公司高质量发展成果发布</h3><span class="excerpt">由《证券市场周刊》主办的第二十届“水晶球”投资圆桌活动，将于2026年12月在北京举办。“水晶球”系列活动肇始于2007年，至今已走过二十届历程，是国内资本市场最具影响力的年度品牌活动之一。活</span>
+      <div class="article-foot"><span>证券市场周刊</span><b>11-27</b></div></div></button><button class="article-card ripple" data-article="wbf130203" data-tag="产业深度">
+    <div class="article-cover"><img src="assets/site/m/202611281795841884798295.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">产业深度</span></div>
+    <div class="article-body"><h3>万台机器人下线、股价屡创新高，上纬新材“具身智能”转型加速兑现</h3><span class="excerpt">作为2025年股价增幅逾18倍的热门股，上纬新材在智元机器人入主后加速切入消费级具身智能赛道，启元机器人累计下线1万台带动股价剧烈波动，但三季报显示机器人业务尚未确认收入。</span>
+      <div class="article-foot"><span>秦佳丽</span><b>11-28</b></div></div></button><button class="article-card ripple" data-article="wbf150343" data-tag="看市场">
+    <div class="article-cover"><div class="ph">A股</div><span class="cat">看市场</span></div>
+    <div class="article-body"><h3>A股跨年行情起点或已在眼前！</h3><span class="excerpt">11月27日，周五，A股收出了一根令人意外且惊喜的大阳线，创业板、科创50、北证50指数日涨幅均超过了10%，而就在前一天，创业板指才刚刚创下了阶段新低。</span>
+      <div class="article-foot"><span>尚扬</span><b>11-28</b></div></div></button><button class="article-card ripple" data-article="wbf151301" data-tag="看市场">
+    <div class="article-cover"><img src="assets/site/m/202611281795849881514509.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">看市场</span></div>
+    <div class="article-body"><h3>民间智慧丨重生之绝代长阳</h3><span class="excerpt">主持人：这周市场震荡趋势有减缓的迹象了，泛舟怎么看？</span>
+      <div class="article-foot"><span>主持人 | 尹星</span><b>11-28</b></div></div></button><button class="article-card ripple" data-article="wd151109" data-tag="公司动态">
+    <div class="article-cover"><img src="assets/site/m/202611261795676900785086.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">公司动态</span></div>
+    <div class="article-body"><h3>险资银行股配置出现歧路，是买是卖谁的逻辑对？</h3><span class="excerpt">同一只银行股，两类险资有两种定价：买是长久期债券，卖是资本储备。险资配置银行股的底层逻辑出现分化，分层定价的分界线不在银行资质，而在资产负债用途。</span>
+      <div class="article-foot"><span>杨练</span><b>11-26</b></div></div></button><button class="article-card ripple" data-article="wd161031" data-tag="产业深度">
+    <div class="article-cover"><img src="assets/site/m/202611261795680066936085.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">产业深度</span></div>
+    <div class="article-body"><h3>锂电产业重构：从规模扩张走向价值重塑</h3><span class="excerpt">2026年前三季度锂电产业链呈现“利润跑赢营收”的超预期特征，头部企业凭借规模优势进一步拉开盈利差距，马太效应显著。需求侧储能取代动力电池成为最大增量，单车带电量稳步抬升托举内需底盘；政策端退</span>
+      <div class="article-foot"><span>承承</span><b>11-26</b></div></div></button><button class="article-card ripple" data-article="wd173306" data-tag="产业深度">
+    <div class="article-cover"><img src="assets/site/m/202611261795685374361934.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">产业深度</span></div>
+    <div class="article-body"><h3>从网文IP到虚拟艺人：AI如何重排影视产业链的价值版图</h3><span class="excerpt">微短剧及漫剧市场规模已达千亿元，逼近电影票房两倍。AI正沿IP、制作、平台三环节重排影视产业链：网文IP是源头，制作成本降八成，平台分账重构变现，原生AI艺人也已登场。</span>
+      <div class="article-foot"><span>卓玛</span><b>11-26</b></div></div></button><button class="article-card ripple" data-article="wd201909" data-tag="看市场">
+    <div class="article-cover"><img src="assets/site/m/202611261795695295617653.jpg" alt="" loading="lazy" decoding="async" width="560" height="315"><span class="cat">看市场</span></div>
+    <div class="article-body"><h3>九阳股份大涨400%之后，下一只已经在接力！</h3><span class="excerpt">有人说，现在的A股没有机会，有人回应，没买九阳股份吗？有人又回应，你还敢买九阳股份？不怕是最后的接盘侠？从8月25日低点至今，九阳股份已大涨超400%，成为A股绝对的人气龙头，但这背后，是资金</span>
+      <div class="article-foot"><span>水岸</span><b>11-26</b></div></div></button></div>
+  </div>
+</section>
+
+<!-- ===================== 公告解读 ===================== -->
+<section class="section" id="notices">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">周刊公告解读</h2><span class="sec-sub">2026-11-28 · 来自官网公告速递栏目</span></div>
+    <div class="notice-grid" id="noticeGrid"><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802271292774.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">宝钛股份：董秘陈冰辞任财务负责人，继续担任副总及董秘</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802263397739.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">ST嘉澳：拟于12月14日召开临时股东会，审议聘任2026年度会计师事务所</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802262177680.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">希荻微：拟以1.55亿元公积金弥补累计亏损，尚待股东会审议</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802255667625.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">汇通集团：拟调减募投项目资金1134万元，转投京哈高速九门口复线河北段</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802252010829.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">艾罗能源：董事长兼总经理李新富增持计划时间过半尚未增持</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802251679303.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">川能动力：控股股东变更为四川能源发展集团，股份过户尚未完成</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802243452605.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">明泰铝业：义瑞新材项目投产新增70万吨产能，助力销量突破200万吨</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802240177961.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">诺思格：拟12月14日召开临时股东会，审议补选独立董事议案</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802234226451.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">国药现代：获吡美莫司乳膏药品注册证书，提示销售存在不确定性</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802224576054.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">汇通集团：拟调减部分募投项目投入并变更募投项目，12月14日召开临时股东会审议</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802223534998.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">中熔电气：拟3200万欧元在斯洛伐克设立全资孙公司</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802222664925.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">隆华新材：控股子公司聚酰胺树脂业务拟暂停生产，或计提资产减值</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802220895337.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">陕西华达：拟续聘会计师事务所，12月14日召开临时股东会审议</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802215961159.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">中大力德：日本子公司获股东中大香港200万元借款，年利率2.3%</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802214672268.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">葵花药业：头孢托仑匹酯颗粒上市许可申请获受理，审批结果存不确定性</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802214299434.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">中欣氟材：璞泰来3.43亿增资福建璞欣，持股降至34%不再并表</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802212496911.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">深南电A：拟现金收购天合跟踪51%至70%股权，预计构成重大资产重组</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802211597521.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">华夏航空：拟新增与实控人旗下华夏云翼日常关联交易预计不超8146.56万元</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802205496491.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">中原内配：所持如皋银行1524万股被认定涉案财产，预计减净资产约4238万元</span></a><a class="notice-item" href="https://static.weeklyonstock.com/26/1128/AKX26112802204834917.html" target="_blank" rel="noopener"><span class="n-date">11-28</span><span class="n-dot"></span><span class="t">博杰股份：王兆春、付林为公司控股股东、实际控制人，本次归还借款构成关联交易</span></a></div>
+  </div>
+</section>
+
+<!-- ===================== 知识库 ===================== -->
+<section class="section" id="kb">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">知识库底座</h2><span class="sec-sub">Agent 的全部回答均来自以下内容</span></div>
+    <div class="kb-top">
+      <div class="kb-cover"><img src="assets/covers.jpeg" alt="证券市场周刊往期封面" loading="lazy" width="320" height="137"></div>
+      <div class="kb-desc">
+        <h3>周刊几十年的独家内容资产</h3>
+        <p>不是互联网公开数据的堆叠，而是周刊记者、研究员沉淀下来的上市公司调研、产业分析与历史观点。通用Agent读不到它——这既是付费用户留下的原因，也是内部采编校验新稿件的基准。</p>
+        <div class="kb-feats"><span>往期电子杂志</span><span>上市公司调研</span><span>产业分析</span><span>市场策略</span><span>公告解读</span><span>水晶球评选</span></div>
+        <div class="kb-stats"><div><b>1992</b><small>年创刊</small></div><div><b>16</b><small>本页收录原创稿件</small></div><div><b>492</b><small>可检索正文段落</small></div><div><b>20</b><small>公告解读条目</small></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="brand"><span class="brand-mark">周</span><span class="brand-text"><span class="brand-cn">证券市场周刊</span><span class="brand-en">WEEKLY ON STOCK</span></span></div>
+        <p>把周刊沉淀几十年的静态内容资产，变成可检索、可校验、可赋能业务的动态资产：对外稳住付费留存，对内守住内容基线。</p>
+      </div>
+      <div class="footer-links">
+        <div><h5>对外</h5><a href="#agent"><span>付费用户投研问答</span></a><a href="#agent"><span>往期观点检索</span></a><a href="#articles"><span>信源溯源</span></a></div>
+        <div><h5>对内</h5><a href="#agent"><span>观点一致性校验</span></a><a href="#agent"><span>发稿质量基线</span></a><a href="#articles"><span>历史稿件检索</span></a></div>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 证券市场周刊 · 中信集团旗下财经媒体（本页面为产品原型演示，文章与配图来自周刊官网，AI回答为预设模拟）</span><span>文中个股仅为举例分析，不做买卖建议</span></div>
+  </div>
+</footer>
+
+</div>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-head"><span>周刊原文</span><button class="modal-close" id="modalClose" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+    <div class="modal-content" id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+const ARTICLES=[{"id":"qdy093630","title":"山鹰国际复牌一字板涨停 有望获同业资本、地方国资等多重支撑","date":"2026-11-27","author":""},{"id":"qdy130330","title":"A股，明天又要数涨停板？","date":"2026-11-29","author":"水岸"},{"id":"qdy131340","title":"券商合并进入深水区，牌照、客户重叠难题待解","date":"2026-11-29","author":"惠凯"},{"id":"qdy145402","title":"1000亿元的第三批互换便利落地，修复A股估值体系","date":"2026-11-27","author":"杨练"},{"id":"qdy162254","title":"二十五载笃行不怠 常熟银行打造县域普惠金融鲜活样本","date":"2026-11-27","author":""},{"id":"qdy163128","title":"拆解9家券商2027年度投资策略会：1个字高频出现！","date":"2026-11-27","author":""},{"id":"qdy203406","title":"重大利好！类“9·24”行情再现！创业板大涨11%之后，A股下周还有大行情？","date":"2026-11-27","author":"水岸"},{"id":"qdy212025","title":"IPO披露前瞻 | 宜科股份：国产工业传感器龙头，盈利与现金流表现是核心看点","date":"2026-11-27","author":""},{"id":"qdy213641","title":"第二十届“水晶球”投资圆桌即将启动，上市公司高质量发展成果发布","date":"2026-11-27","author":""},{"id":"wbf130203","title":"万台机器人下线、股价屡创新高，上纬新材“具身智能”转型加速兑现","date":"2026-11-28","author":"秦佳丽"},{"id":"wbf150343","title":"A股跨年行情起点或已在眼前！","date":"2026-11-28","author":"尚扬"},{"id":"wbf151301","title":"民间智慧丨重生之绝代长阳","date":"2026-11-28","author":"主持人 | 尹星"},{"id":"wd151109","title":"险资银行股配置出现歧路，是买是卖谁的逻辑对？","date":"2026-11-26","author":"杨练"},{"id":"wd161031","title":"锂电产业重构：从规模扩张走向价值重塑","date":"2026-11-26","author":"承承"},{"id":"wd173306","title":"从网文IP到虚拟艺人：AI如何重排影视产业链的价值版图","date":"2026-11-26","author":"卓玛"},{"id":"wd201909","title":"九阳股份大涨400%之后，下一只已经在接力！","date":"2026-11-26","author":"水岸"}];
+</script>
+<script>
+/* ============================================================
+   1. GradientWaves（移植自 React Bits，原生 WebGL2，lightMode 叠白底）
+============================================================ */
+(function(){
+  const canvas=document.getElementById('waveCanvas');
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:true,powerPreference:'high-performance'});
+  if(!gl){canvas.remove();return;}
+  const MAX_SWELLS=4,CAMERA_HEIGHT=30,STEPS=72,SWELL_SECONDS=3.2,SWELL_GAIN=2.8,SWELL_WIDTH=8,INTRO_SECONDS=2.6;
+  const VERT=`#version 300 es
+in vec2 aPosition;
+void main(){gl_Position=vec4(aPosition,0.0,1.0);}`;
+  const FRAG=`#version 300 es
+precision highp float;
+uniform vec2 uResolution;uniform float uTime;uniform float uClock;uniform float uAmplitude;uniform float uWaveScale;uniform float uWaveRatio;
+uniform float uSwell;uniform float uTurbulence;uniform float uHeight;uniform float uTilt;uniform float uZoom;uniform vec2 uLook;uniform float uFogDepth;
+uniform float uBrightness;uniform float uOpacity;uniform float uGrain;uniform vec3 uHorizon;uniform vec3 uWave;uniform vec3 uCrest;uniform vec3 uBackground;
+uniform float uOpaque;uniform float uLight;uniform vec3 uSun;uniform float uRelief;uniform float uSheen;uniform float uSteps;uniform float uStride;uniform vec3 uIntro;
+uniform vec3 uSwells[${MAX_SWELLS}];uniform float uSwellWidth;
+out vec4 outColor;
+const float FAR=4000.0;
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+vec3 surface(vec2 xy){
+  vec2 freq=vec2(uWaveScale/7.0,(uWaveScale*uWaveRatio)/3.0);
+  vec4 tc=vec4(uTime/0.130,uTime/0.810,uTime/0.200,uTime/0.710);
+  float a=xy.x+tc.x;
+  float swellPhase=(xy.y+a)/20.0+tc.y;
+  float bend=uSwell*cos(swellPhase)/20.0;
+  float mx=a+uSwell*sin(swellPhase);
+  float crossPhase=xy.x/23.0+tc.w;
+  float my=xy.y-tc.z+uTurbulence*cos(crossPhase);
+  float twist=-uTurbulence*sin(crossPhase)/23.0;
+  float cx=cos(mx*freq.x);float cy=cos(my*freq.y);
+  float rise=1.0;
+  if(uIntro.z>0.0) rise=mix(1.0,smoothstep(uIntro.y*0.45,uIntro.y*1.6,xy.x),uIntro.z);
+  float amp=uAmplitude*rise;
+  float h=(sin(mx*freq.x)+sin(my*freq.y))*amp+uHeight;
+  float dx=amp*(freq.x*cx*(1.0+bend)+freq.y*cy*twist);
+  float dy=amp*(freq.x*cx*bend+freq.y*cy);
+  for(int k=0;k<${MAX_SWELLS};k++){
+    vec3 sw=uSwells[k];if(sw.z<=0.0) continue;
+    float u=(xy.x-sw.x)/uSwellWidth;float v=(xy.y-sw.y)/(uSwellWidth*3.5);
+    float bump=sw.z*exp(-u*u-v*v);h+=bump;
+    dx+=bump*(-2.0*u/uSwellWidth);dy+=bump*(-2.0*v/(uSwellWidth*3.5));
+  }
+  return vec3(h,dx,dy);
+}
+float march(vec3 origin,vec3 dir){
+  float dist=0.0;
+  for(int i=0;i<128;i++){
+    if(float(i)>=uSteps) break;
+    float gap=origin.z+dist*dir.z-surface(origin.xy+dist*dir.xy).x;
+    if(abs(gap)<0.002*dist+0.01) break;
+    dist+=uStride*gap;
+    if(!(abs(dist)<FAR)) return FAR;
+  }
+  return dist;
+}
+void main(){
+  float c;float s;
+  float vfov=(3.14159/2.3)/max(uZoom,0.05);
+  vec3 cam=vec3(0.0,0.0,${CAMERA_HEIGHT.toFixed(1)});
+  vec2 uv=gl_FragCoord.xy/uResolution-0.5;
+  uv.x*=uResolution.x/uResolution.y;uv.y*=-1.0;
+  vec3 dir=vec3(0.0,0.0,-1.0);
+  float ulen=length(uv);float xrot=vfov*ulen;c=cos(xrot);s=sin(xrot);
+  dir=mat3(1.0,0.0,0.0,0.0,c,-s,0.0,s,c)*dir;
+  vec2 nuv=ulen>1e-5?uv/ulen:vec2(1.0,0.0);
+  dir=mat3(nuv.x,-nuv.y,0.0,nuv.y,nuv.x,0.0,0.0,0.0,1.0)*dir;
+  c=cos(uTilt+uLook.y);s=sin(uTilt+uLook.y);
+  dir=mat3(c,0.0,s,0.0,1.0,0.0,-s,0.0,c)*dir;
+  c=cos(uLook.x);s=sin(uLook.x);
+  dir=mat3(c,s,0.0,-s,c,0.0,0.0,0.0,1.0)*dir;
+  float dist=march(cam,dir);
+  vec3 pos=cam+dist*dir;vec3 field=surface(pos.xy);vec3 view=-dir;
+  float crest=clamp((field.x-uHeight)/max(2.0*uAmplitude,0.001)*0.5+0.5,0.0,1.0);
+  vec3 body=mix(uWave,uCrest,smoothstep(0.45,1.0,crest)*0.5);
+  vec3 normal=normalize(vec3(-field.yz*(1.0+1.5*uRelief),1.0));
+  float diffuse=clamp(dot(normal,uSun)*0.5+0.5,0.0,1.0);
+  float lightness=mix(1.0,diffuse*diffuse*(3.0-2.0*diffuse),uRelief);
+  float sheen=pow(clamp(dot(normal,normalize(uSun+view)),0.0,1.0),14.0)*uSheen*(0.4+0.6*uRelief);
+  float haze=1.0-exp(-dist/(uFogDepth*5.0));
+  float fade=1.0-smoothstep(0.35,1.0,haze);
+  float rim=pow(1.0-clamp(dot(normal,view),0.0,1.0),3.0);
+  vec3 col;float alpha;
+  if(uLight<0.5){
+    vec3 lit=mix(uHorizon*0.18,body,lightness)+uCrest*sheen;
+    lit=mix(lit,uHorizon,rim*0.15*uRelief);
+    col=mix(lit,uHorizon,smoothstep(0.0,1.0,haze))*0.85*uBrightness;alpha=fade;
+  }else{
+    vec3 hue=mix(uHorizon,body,0.35+0.65*lightness);
+    float density=mix(0.16,0.9,1.0-lightness);
+    density*=1.0-clamp(sheen,0.0,1.0)*0.85;
+    density*=1.0-0.5*smoothstep(0.0,1.0,haze);
+    col=hue;alpha=fade*clamp(density*uBrightness,0.0,1.0);
+  }
+  float reveal=uIntro.x;
+  col=clamp(col,0.0,1.0);
+  float grain=(hash(gl_FragCoord.xy+fract(uClock)*64.0)-0.5)*uGrain;
+  alpha=clamp(alpha*(1.0+grain),0.0,1.0)*reveal*uOpacity;
+  outColor=vec4(col*alpha,alpha);
+}`;
+  const clampv=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const parse=h=>{const n=parseInt(h.slice(1),16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]};
+  const compile=(type,src)=>{const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(sh));return null}return sh};
+  const vs=compile(gl.VERTEX_SHADER,VERT),fs=compile(gl.FRAGMENT_SHADER,FRAG);
+  const prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.bindAttribLocation(prog,0,'aPosition');gl.linkProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){canvas.remove();return;}
+  const names=['uResolution','uTime','uClock','uAmplitude','uWaveScale','uWaveRatio','uSwell','uTurbulence','uHeight','uTilt','uZoom','uLook','uFogDepth','uBrightness','uOpacity','uGrain','uHorizon','uWave','uCrest','uBackground','uOpaque','uLight','uSun','uRelief','uSheen','uSteps','uStride','uIntro','uSwells','uSwellWidth'];
+  const u={};names.forEach(n=>u[n]=gl.getUniformLocation(prog,n));
+  gl.bindVertexArray(gl.createVertexArray());
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.useProgram(prog);
+  const S={speed:0.28,amplitude:1.6,waveScale:0.6,waveRatio:0.9,swell:35,turbulence:20,tilt:64*Math.PI/180,zoom:1,height:5.0,fogDepth:15,relief:1,lightAngle:120*Math.PI/180,sheen:0,brightness:1,opacity:1,grain:0.1,dpr:1.5,parallax:0.5,mouse:0.6};
+  const horizon=parse('#f14a4a'),wave=parse('#ffffff'),crestC=parse('#ef4444');
+  const swellData=new Float32Array(MAX_SWELLS*3);
+  const st={w:1,h:1,cw:0,ch:0,time:0,clock:0,last:0,raf:0,visible:true,introAt:-1,pointer:[.5,.5],inside:false,look:[0,0],steer:[0,0],swells:[]};
+  const easeInOut=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+  function fit(){const ratio=Math.min(window.devicePixelRatio||1,S.dpr);const w=Math.max(1,Math.round(st.cw*ratio)),h=Math.max(1,Math.round(st.ch*ratio));if(w===st.w&&h===st.h)return;st.w=w;st.h=h;canvas.width=w;canvas.height=h}
+  function render(){
+    gl.viewport(0,0,st.w,st.h);
+    gl.uniform2f(u.uResolution,st.w,st.h);gl.uniform1f(u.uTime,st.time);gl.uniform1f(u.uClock,st.clock);
+    gl.uniform1f(u.uAmplitude,S.amplitude);gl.uniform1f(u.uWaveScale,S.waveScale);gl.uniform1f(u.uWaveRatio,S.waveRatio);
+    gl.uniform1f(u.uSwell,S.swell);gl.uniform1f(u.uTurbulence,S.turbulence);gl.uniform1f(u.uHeight,S.height);
+    gl.uniform1f(u.uTilt,S.tilt);gl.uniform1f(u.uZoom,S.zoom);gl.uniform2f(u.uLook,st.look[0],st.look[1]);
+    gl.uniform1f(u.uFogDepth,S.fogDepth);gl.uniform1f(u.uBrightness,S.brightness);gl.uniform1f(u.uOpacity,S.opacity);gl.uniform1f(u.uGrain,S.grain);
+    gl.uniform3fv(u.uHorizon,horizon);gl.uniform3fv(u.uWave,wave);gl.uniform3fv(u.uCrest,crestC);
+    gl.uniform3f(u.uBackground,1,1,1);gl.uniform1f(u.uOpaque,0);gl.uniform1f(u.uLight,0);
+    const elevation=0.52,angle=S.lightAngle+st.steer[0]*S.mouse*2,altitude=elevation-st.steer[1]*S.mouse*0.7;
+    gl.uniform3f(u.uSun,Math.cos(altitude)*Math.cos(angle),Math.cos(altitude)*Math.sin(angle),Math.sin(altitude));
+    gl.uniform1f(u.uRelief,S.relief);gl.uniform1f(u.uSheen,S.sheen);gl.uniform1f(u.uSteps,STEPS);
+    const slope=S.amplitude*((S.waveScale/7)*(1+Math.abs(S.swell)/20)+((S.waveScale*S.waveRatio)/3)*(1+Math.abs(S.turbulence)/23));
+    const progress=reduced()?1:(st.introAt<0?0:clampv((st.clock-st.introAt)/INTRO_SECONDS,0,1));
+    const shown=Math.min(1,progress/0.22);
+    const cr=160*Math.pow(3/160,easeInOut(Math.max(0,(progress-0.1)/0.9)));
+    const settle=clampv((progress-0.75)/0.25,0,1);
+    gl.uniform3f(u.uIntro,shown*shown*(3-2*shown),cr,1-settle*settle*(3-2*settle));
+    swellData.fill(0);let peak=0;
+    st.swells.forEach((sw,i)=>{const age=st.clock-sw.at,life=age/SWELL_SECONDS;const env=(1-Math.exp(-age/0.25))*Math.pow(1-life,1.6);const lift=S.amplitude*SWELL_GAIN*env;swellData.set([sw.x-age*12,sw.y,lift],i*3);peak=Math.max(peak,lift)});
+    gl.uniform3fv(u.uSwells,swellData);gl.uniform1f(u.uSwellWidth,SWELL_WIDTH);
+    gl.uniform1f(u.uStride,0.9/Math.max(1,(slope+(peak*0.86)/SWELL_WIDTH)/1.5));
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  function tick(now){
+    st.raf=0;if(!st.visible||document.hidden)return;
+    const dt=st.last?Math.min((now-st.last)/1000,0.1):0;st.last=now;
+    st.clock+=dt;if(st.introAt<0)st.introAt=st.clock;
+    if(!reduced())st.time+=dt*S.speed;
+    const steering=st.inside&&!reduced();const target=steering?st.pointer:[0.5,0.5];
+    const sc=window.scrollY||0;
+    const veil=document.getElementById('veil');if(veil)veil.style.opacity=Math.max(0,1-sc/(window.innerHeight*0.62));
+    const ease=1-Math.exp(-dt/0.8);const goalX=(target[0]-0.5)*S.parallax*0.35,goalY=(target[1]-0.5)*S.parallax*0.18+Math.min(sc*0.00012,0.22);
+    st.look[0]+=(goalX-st.look[0])*ease;st.look[1]+=(goalY-st.look[1])*ease;
+    const se=1-Math.exp(-dt/0.6);const sx=steering?st.pointer[0]-0.5:0,sy=steering?0.5-st.pointer[1]:0;
+    st.steer[0]+=(sx-st.steer[0])*se;st.steer[1]+=(sy-st.steer[1])*se;
+    st.swells=st.swells.filter(s=>st.clock-s.at<SWELL_SECONDS);
+    st.raf=requestAnimationFrame(tick);fit();render();
+  }
+  const wake=()=>{if(st.raf||!st.visible||document.hidden)return;st.last=0;st.raf=requestAnimationFrame(tick)};
+  const local=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/Math.max(r.width,1),y:(e.clientY-r.top)/Math.max(r.height,1),inside:true}};
+  const rayAt=p=>{const aspect=st.w/Math.max(st.h,1);const uvx=(p[0]-0.5)*aspect,uvy=p[1]-0.5,vfov=Math.PI/2.3/Math.max(S.zoom,0.05),len=Math.hypot(uvx,uvy),turn=vfov*len;
+    let dir=[0,-Math.sin(turn),-Math.cos(turn)];const nx=len>1e-5?uvx/len:1,ny=len>1e-5?uvy/len:0;dir=[nx*dir[0]+ny*dir[1],-ny*dir[0]+nx*dir[1],dir[2]];
+    const pitch=S.tilt+st.look[1],cp=Math.cos(pitch),sp=Math.sin(pitch);dir=[cp*dir[0]-sp*dir[2],dir[1],sp*dir[0]+cp*dir[2]];
+    const cy=Math.cos(st.look[0]),sy=Math.sin(st.look[0]);return[cy*dir[0]-sy*dir[1],sy*dir[0]+cy*dir[1],dir[2]]};
+  window.addEventListener('pointermove',e=>{const p=local(e);st.pointer=[p.x,p.y];st.inside=true;wake()},{passive:true});
+  window.addEventListener('pointerdown',e=>{
+    if(e.button!==0||reduced())return;
+    if(e.target instanceof Element&&e.target.closest('a,button,input,textarea,select,label,[role="button"]'))return;
+    const p=local(e);const d=rayAt([p.x,p.y]);if(d[2]>-0.02)return;const travel=(CAMERA_HEIGHT-S.height)/-d[2];
+    st.swells.push({x:d[0]*travel,y:d[1]*travel,at:st.clock});if(st.swells.length>MAX_SWELLS)st.swells.shift();wake();
+  });
+  document.documentElement.addEventListener('pointerleave',()=>{st.inside=false;wake()});
+  window.addEventListener('scroll',wake,{passive:true});
+  document.addEventListener('visibilitychange',wake);
+  new ResizeObserver(()=>{st.cw=canvas.clientWidth;st.ch=canvas.clientHeight;wake()}).observe(canvas);
+  st.cw=canvas.clientWidth;st.ch=canvas.clientHeight;wake();
+  // 波浪范围切换
+  const tg=document.getElementById('waveToggle');
+  tg.addEventListener('click',()=>{const top=document.body.classList.toggle('waves-top');tg.querySelector('span').textContent=top?'波浪：仅顶部':'波浪：全页'});
+})();
+
+/* ============================================================
+   2. 渲染：焦点 / 文章 / 公告
+============================================================ */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const byId=id=>ARTICLES.find(a=>a.id===id);
+const tagOf=a=>/公司|银行|农商行|赛力斯|比亚迪/.test(a.title)?'公司动态':/锂电|影视|IP|产业|机器人/.test(a.title)?'产业深度':'看市场';
+
+const grid=document.getElementById('articleGrid');
+document.getElementById('filterBar').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;
+  document.querySelectorAll('#filterBar button').forEach(x=>x.classList.toggle('active',x===b));
+  grid.querySelectorAll('[data-tag]').forEach(c=>c.hidden=b.dataset.f!=='all'&&c.dataset.tag!==b.dataset.f)});
+
+/* ============================================================
+   3. 文章模态（正文图片按需加载）
+============================================================ */
+const mask=document.getElementById('modalMask'),modalContent=document.getElementById('modalContent');
+function openArticle(id){const a=byId(id);if(!a)return;const full=document.getElementById('full-'+id);if(!full)return;
+  modalContent.innerHTML=full.innerHTML;mask.classList.add('show');document.body.style.overflow='hidden';modalContent.scrollTop=0;}
+const closeModal=()=>{mask.classList.remove('show');document.body.style.overflow=''};
+document.getElementById('modalClose').addEventListener('click',closeModal);
+mask.addEventListener('click',e=>{if(e.target===mask)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-article]');if(c)openArticle(c.dataset.article)});
+
+/* ============================================================
+   4. 角色切换
+============================================================ */
+const roleSwitch=document.getElementById('roleSwitch');
+const HERO={paid:{badge:'付费用户 · 基于周刊往期独家稿件的私有知识库',title:'问周刊，每个答案<em>都有出处</em>',
+  lead:'通用大模型根据网络数据作答，周刊Agent只根据本刊往期观点作答——用户付费的，正是这些年沉淀下来的独家判断。'},
+  editor:{badge:'内部采编 · 以周刊历史稿件为基准的编辑助手',title:'发稿前，先和<em>往期的自己</em>对一遍',
+  lead:'新稿观点是否与本刊过往立场冲突？本期质量是否达到往期下限？人员会流动，基线不能流动。'}};
+function setRole(r){
+  roleSwitch.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.role===r));
+  document.getElementById('paidBox').hidden=r!=='paid';document.getElementById('editorBox').hidden=r!=='editor';
+  document.getElementById('paidMain').hidden=r!=='paid';document.getElementById('editorMain').hidden=r!=='editor';
+  document.getElementById('heroTitle').innerHTML=HERO[r].title;document.getElementById('heroLead').textContent=HERO[r].lead;
+}
+roleSwitch.addEventListener('click',e=>{const b=e.target.closest('button[data-role]');if(b)setRole(b.dataset.role)});
+
+/* ============================================================
+   5. 付费问答（预设 RAG 结果 + 通用模型对比）
+============================================================ */
+const QA={
+  q1:{paras:[
+    '根据周刊《九阳股份大涨400%之后，下一只已经在接力！》（水岸，11月26日）与《重大利好！类“9·24”行情再现！》（水岸，11月27日），周刊对九阳股份的定位是“资金接力型大牛股”而非基本面驱动：8月25日至11月26日，九阳股份以4倍涨幅居同期个股首位。',
+    '周刊同时明确提示投机风险：11月17日至19日，该股出现2个“地天板”、1个“天地板”，“已经说明了资金的高度投机”；11月27日盘中一度涨超7%，又一度下跌近10%，出现明显分化。周刊的核心观点是：这类个股的机会不在主升启动之后，而在低位突破之时。'],
+    sources:[{id:'wd201909',score:'匹配度 94%'},{id:'qdy203406',score:'匹配度 90%'}],
+    generic:'九阳股份（002242.SZ）是国内小家电龙头，主营豆浆机、电饭煲等厨房电器。近期股价涨幅较大，主要受市场情绪与资金推动。公司基本面稳健，品牌力较强，建议关注业绩兑现情况，理性投资，注意追高风险。'},
+  q2:{paras:[
+    '根据周刊《A股，明天又要数涨停板？》与《A股跨年行情起点或已在眼前！》（11月27日—29日），这轮大涨是“超跌后悲观预期充分定价 + 催化密集落地”的结果：11月26日创业板指刚跌到2155点创阶段新低；次日国常会释放利好，广东《算力发展“十五五”规划》、国家数据局AI数据规则征求意见、工信部半导体设备质量标准密集落地；资金面回购增持贷款超6000亿元、股票型ETF规模升至2.9万亿元。当日超5300只个股上涨、439只涨停，成交2.02万亿元。',
+    '对后市，周刊的判断是“先看量能”：2万亿元成交能否维持，是判断反弹成色的关键；半导体、存储、算力租赁等连续暴涨方向短线分歧会明显加大，追高性价比在下降。'],
+    sources:[{id:'qdy130330',score:'匹配度 96%'},{id:'wbf150343',score:'匹配度 93%'}],
+    generic:'11月27日A股大涨主要受政策预期升温、资金回流和科技股超跌反弹带动，市场情绪明显修复。后市需关注成交量能否持续放大，以及外围市场和政策面的变化。以上信息仅供参考，不构成投资建议。'},
+  q3:{paras:[
+    '根据周刊《A股跨年行情起点或已在眼前！》（尚扬，11月28日），国产算力这条线的利好来自三方面：广东要求算力中心优先用国产芯片，国家数据局给数据要素定规则，国产大模型和CANN生态加速落地——资金顺着“国产算力”一路扩散。',
+    '盘面上，算力租赁、华为昇腾生态概念人气很旺：拓维信息、常山北明、华胜天成等公司集体涨停，润和软件“20CM”涨停，汉鑫科技“30CM”涨停。周刊在《A股，明天又要数涨停板？》中还指出，算力、AI、半导体等硬科技“主力板块”大面积上涨，是本轮多头情绪拐点的核心信号。'],
+    sources:[{id:'wbf150343',score:'匹配度 95%'},{id:'qdy130330',score:'匹配度 86%'}],
+    generic:'国产算力概念近期受到政策支持，广东等地发布算力发展规划，推动国产芯片和算力中心建设。华为昇腾产业链相关公司表现活跃。行业长期景气度较高，但短期涨幅较大，需注意波动风险。'},
+  q4:{paras:[
+    '根据周刊《拆解9家券商2027年度投资策略会：1个字高频出现！》（11月27日），周刊系统梳理了9家券商的2027年度策略，发现“新”字高频出现——机构共识集中在新消费、新科技、新能源等新方向。',
+    '周刊在《A股跨年行情起点或已在眼前！》中还援引：摩根大通判断2027年沪深300有望上涨21%，动力来自盈利而非估值扩张，推荐“国产算力+创新药+高股息”杠铃组合；华泰证券看好具备客户资源和场景数据优势的AI应用厂商；中信证券坚定看好物理AI。周刊自身判断：12月关键窗口是中央经济工作会议，若释放更强信号，跨年行情起点可能就在眼前。'],
+    sources:[{id:'qdy163128',score:'匹配度 95%'},{id:'wbf150343',score:'匹配度 91%'}],
+    generic:'多家机构对2027年A股市场持相对乐观态度，预计随着经济复苏和企业盈利改善，市场有望迎来估值修复。可关注科技成长、高股息等方向，具体请以正规研报为准。'}
+};
+
+const stream=document.getElementById('chatStream'),input=document.getElementById('agentInput'),sendBtn=document.getElementById('sendBtn'),card=document.getElementById('agentCard');
+let busy=false;
+input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,200)+'px'});
+const PHRASES=['周刊怎么看九阳股份？','11月27日A股为什么大涨？','国产算力这条线的逻辑是什么？','周刊对2027年市场有何判断？','华胜天成为什么能走出V形反弹？'];
+let phIdx=0,phChar=0,phDel=false;
+(function typePH(){
+  const focused=document.activeElement===input||input.value.length>0;
+  if(focused){setTimeout(typePH,1400);return}
+  const cur=PHRASES[phIdx];
+  if(!phDel){
+    phChar++;input.placeholder='问问周刊：'+cur.slice(0,phChar)+'▏';
+    if(phChar>=cur.length){phDel=true;setTimeout(typePH,2600);return}
+    setTimeout(typePH,100);
+  }else{
+    phChar--;input.placeholder='问问周刊：'+cur.slice(0,Math.max(0,phChar))+(phChar>0?'▏':'');
+    if(phChar<=0){phDel=false;phIdx=(phIdx+1)%PHRASES.length;setTimeout(typePH,600);return}
+    setTimeout(typePH,34);
+  }
+})();
+input.addEventListener('focus',()=>card.classList.add('focused'));
+input.addEventListener('blur',()=>card.classList.remove('focused'));
+const scrollDown=()=>setTimeout(()=>document.getElementById('paidMain').scrollIntoView({behavior:'smooth',block:'start'}),80);
+function addUser(t){const el=document.createElement('div');el.className='msg user';el.innerHTML='<div class="avatar hu">我</div><div class="bubble"></div>';el.querySelector('.bubble').textContent=t;stream.appendChild(el)}
+function sourceHTML(key){const pool=document.getElementById('src-'+key);return pool?pool.innerHTML:''}
+function ask(key){
+  if(busy)return;const qa=QA[key];if(!qa)return;busy=true;sendBtn.disabled=true;
+  const label=document.querySelector(`[data-q="${key}"] span`);addUser(label?label.textContent:'');
+  const el=document.createElement('div');el.className='msg ai';
+  el.innerHTML='<div class="avatar ai">周</div><div class="bubble"><div class="ai-text"><span class="typing-dots"><i></i><i></i><i></i></span></div></div>';
+  stream.appendChild(el);scrollDown();
+  setTimeout(()=>typeAnswer(el.querySelector('.ai-text'),qa,key),700);
+}
+function typeAnswer(box,qa,key){
+  box.innerHTML='';const full=qa.paras.join('');let i=0;const caret=document.createElement('span');caret.className='caret';
+  const timer=setInterval(()=>{
+    i+=3;
+    box.innerHTML=qa.paras.map((p,idx)=>{const s=qa.paras.slice(0,idx).join('').length;if(i<=s)return'';return`<p>${esc(p.slice(0,Math.max(0,i-s)))}</p>`}).join('');
+    box.appendChild(caret);
+    if(i>=full){clearInterval(timer);caret.remove();finish(box,qa)}
+  },16);
+}
+function finish(box,qa){
+  const v=document.createElement('div');v.className='verify-line';
+  v.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg><span>已核验 · 信源全部来自周刊原创内容，不引用网络数据</span>';box.appendChild(v);
+  const tg=document.createElement('button');tg.className='compare-toggle';
+  tg.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg><span>对比：通用大模型会怎么回答这个问题？</span>';box.appendChild(tg);
+  const cp=document.createElement('div');cp.className='compare';cp.hidden=true;
+  cp.innerHTML=`<div class="compare-col generic"><div class="c-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg><span>通用大模型（公开网络数据）</span></div><p>${esc(qa.generic)}</p><div class="c-foot">信源：网络公开资料，无法核验 · 未引用任何本刊历史观点</div></div>
+    <div class="compare-col weekly"><div class="c-head"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 6.9H22l-6 4.4 2.3 7.2L12 16.4 5.7 20.5 8 13.3l-6-4.4h7.6z"/></svg><span>周刊Agent（私有知识库）</span></div><p>${esc(qa.paras[0])}</p><div class="c-foot">信源：本刊原创 ${qa.sources.length} 篇 · 可点击下方卡片核对原文</div></div>`;
+  box.appendChild(cp);
+  tg.addEventListener('click',()=>{cp.hidden=!cp.hidden;tg.classList.toggle('open',!cp.hidden)});
+  const s=document.createElement('div');s.className='sources';s.innerHTML=sourceHTML(key);box.appendChild(s);
+  busy=false;sendBtn.disabled=false;scrollDown();
+}
+document.getElementById('suggestions').addEventListener('click',e=>{const c=e.target.closest('.suggest-chip');if(c)ask(c.dataset.q)});
+function send(){
+  const t=input.value.trim();if(!t||busy)return;
+  let k=null;if(/九阳/.test(t))k='q1';else if(/算力/.test(t))k='q3';else if(/2027|明年|跨年|策略/.test(t))k='q4';else if(/大涨|为什么|27|行情|反弹|涨停/.test(t))k='q2';
+  input.value='';input.style.height='auto';
+  if(k){ask(k);return}
+  busy=true;sendBtn.disabled=true;addUser(t);
+  const el=document.createElement('div');el.className='msg ai';
+  el.innerHTML='<div class="avatar ai">周</div><div class="bubble"><div class="ai-text"><span class="typing-dots"><i></i><i></i><i></i></span></div></div>';
+  stream.appendChild(el);scrollDown();
+  setTimeout(()=>{el.querySelector('.ai-text').innerHTML='<p>这是原型演示，我目前内置了上方四个问题。正式产品中，这里会由 LangChain RAG 链路检索周刊知识库后作答，并附上原文信源。</p>';busy=false;sendBtn.disabled=false},600);
+}
+sendBtn.addEventListener('click',send);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+
+/* ============================================================
+   6. 采编工作台
+============================================================ */
+document.getElementById('wbTabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tab]');if(!b)return;
+  document.querySelectorAll('#wbTabs button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.wb-panel').forEach(p=>p.hidden=p.dataset.panel!==b.dataset.tab);
+});
+const resultWrap=document.getElementById('resultWrap');
+const ICON={warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>',
+  bad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>'};
+document.getElementById('runCheck').addEventListener('click',()=>{
+  resultWrap.innerHTML=`<div class="result-card">
+    <div class="result-head warn"><div class="ic">${ICON.warn}</div><div><b>检测到 2 处与本刊往期观点冲突</b><small>比对范围：本刊历史稿件中涉及「九阳股份」的报道 · 命中 2 篇高相关稿件</small></div></div>
+    <ul class="check-list">
+      <li><span class="tag conflict">冲突</span><div class="c-body"><p class="draft">草稿：「基本面扎实，业绩支撑明确，建议投资者逢低布局」</p>
+        <p class="mag">本刊 11月27日《重大利好！类“9·24”行情再现！》：「大涨400%背后，是资金在分歧中的角力，11月17日～11月19日，2个“地天板”，1个“天地板”已经说明了资金的高度投机」</p>
+        <p class="advice">建议：改为“资金接力型行情，追高需谨慎”，与本刊往期风险提示保持一致。</p></div></li>
+      <li><span class="tag conflict">冲突</span><div class="c-body"><p class="draft">草稿：「享受行业景气上行红利」</p>
+        <p class="mag">本刊 11月26日《九阳股份大涨400%之后，下一只已经在接力！》：「这一类个股的机会不在主升启动之后，而是低位突破之时」</p>
+        <p class="advice">建议：删去“红利”表述，避免在主升段给出进攻性建议。</p></div></li>
+      <li><span class="tag ok">一致</span><div class="c-body"><p class="draft">草稿：「小家电龙头」「自8月25日以来涨幅达400%」</p>
+        <p class="mag">与本刊归类「小家电中的九阳股份」及“8月25日至11月26日以4倍涨幅居首”一致，可保留。</p></div></li>
+    </ul>
+    <div class="sources">${sourceHTML('check')}</div>
+  </div>`;
+  resultWrap.scrollIntoView({behavior:'smooth',block:'start'});
+});
+document.getElementById('runQuality').addEventListener('click',()=>{
+  const rows=[['引用具体数据 / 日期','2 处','≥ 3 处'],['标注信源与作者','缺失','必备'],['与往期观点一致','存在冲突','必须一致'],['风险提示声明','缺失','必备'],['“个股仅举例”声明','缺失','必备'],['正文字数','86 字','≥ 1200 字']];
+  resultWrap.innerHTML=`<div class="result-card">
+    <div class="result-head bad"><div class="ic">${ICON.bad}</div><div><b>低于发稿基线，不建议按当前版本发稿</b><small>基线来源：本刊近12期原创稿件的最低质量统计（取“下限”而非均值）</small></div><div class="score-big"><b>28</b><small>/ 基线 80</small></div></div>
+    <table class="q-table"><thead><tr><th>检测项</th><th>本期稿件</th><th>往期基线（下限）</th><th>结果</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="baseline">${r[2]}</td><td class="st fail">未达标</td></tr>`).join('')}</tbody></table>
+    <div class="baseline-note"><b>基线怎么来的：</b>对本刊近12期原创稿件做结构化统计，取各项指标的最低值作为“不可再低”的下限——哪怕人员变动、状态波动，发出去的周刊也不会低于这条线。当前稿件 6 项全部未达标，建议补充数据引用、信源标注、风险提示与举例声明，并扩写至基线字数后复检。</div>
+  </div>`;
+  resultWrap.scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+/* ============================================================
+   7. 波纹 + 导航阴影
+============================================================ */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('.ripple');if(!t)return;
+  const r=t.getBoundingClientRect(),size=Math.max(r.width,r.height);
+  const s=document.createElement('span');s.className='ripple-effect';s.style.width=s.style.height=size+'px';
+  s.style.left=(e.clientX-r.left-size/2)+'px';s.style.top=(e.clientY-r.top-size/2)+'px';t.appendChild(s);setTimeout(()=>s.remove(),650);
+});
+const revealIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');revealIO.unobserve(e.target)}}),{threshold:0.06,rootMargin:'0px 0px -6% 0px'});
+document.querySelectorAll('.section').forEach(el=>{el.classList.add('reveal');revealIO.observe(el)});
+
+const navEl=document.getElementById('nav');
+window.addEventListener('scroll',()=>navEl.classList.toggle('scrolled',window.scrollY>10),{passive:true});
+</script>
+</body>
+</html>
